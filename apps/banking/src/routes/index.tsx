@@ -1,53 +1,82 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowRight, ArrowUpRight, CircleCheck, FileCode, FileSignature, Wallet } from 'lucide-react'
-import { Button } from '@once-ui-system/core/components/Button'
 import { Site, siteStyle } from '../site'
+import landingStyles from '../landing.css?url'
 
 export const Route = createFileRoute('/')({
   head: () => ({
     meta: [
-      { title: 'Ravfia · Lending on Solana' },
-      { name: 'description', content: 'Look up a loan balance or view your wallet activity on the Solana test network.' },
+      { title: 'Ravfia · SOL loan lookup and wallet' },
+      { name: 'description', content: 'Look up a Ravfia loan, check a wallet balance, and send test SOL on Solana Devnet.' },
     ],
-    links: [siteStyle],
+    links: [siteStyle, { rel: 'stylesheet', href: landingStyles }],
   }),
   component: Home,
 })
 
 function Home() {
   return <Site>
-    <section className="rf-hero">
-      <div className="rf-wrap rf-hero-grid">
-        <div className="rf-enter">
-          <span className="rf-network-label">Solana Devnet · Test network</span>
-          <h1>Track your<br />Ravfia loan</h1>
-          <p>Check your loan terms, due date, and how much you still owe. Connect a wallet separately to view your balance and transactions.</p>
+    <div className="rf-landing">
+      <section className="rf-wrap rf-landing-hero" aria-labelledby="rf-landing-title">
+        <div className="rf-landing-intro">
+          <h1 id="rf-landing-title">Check what’s left on your SOL loan</h1>
+          <p>Enter a Ravfia loan address to see what’s due and when. Use the wallet to check your balance or send test SOL on Solana Devnet.</p>
           <div className="rf-actions">
-            <Button className="rf-button rf-dark" href="/lending" weight="default">
-              <span>Look up a loan</span><ArrowRight size={17} aria-hidden="true" />
-            </Button>
-            <Button className="rf-button" href="/solana" weight="default" variant="secondary">
-              <span>Open wallet</span><ArrowRight size={17} aria-hidden="true" />
-            </Button>
+            <Link className="rf-button rf-accent" to="/lending">
+              Look up a loan <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+            <Link className="rf-button" to="/solana">
+              Go to wallet <ArrowRight size={18} aria-hidden="true" />
+            </Link>
           </div>
         </div>
-        <div className="rf-process rf-enter" aria-label="How a loan works">
-          <p>How a loan works</p>
+        <div className="rf-landing-art" aria-hidden="true">
+          <img src="/ravfia.jpeg" alt="" width="1024" height="1024" fetchPriority="high" />
+        </div>
+      </section>
+
+      <section className="rf-landing-loan" aria-labelledby="rf-loan-steps">
+        <div className="rf-wrap rf-landing-loan-grid">
+          <div>
+            <h2 id="rf-loan-steps">How a Ravfia loan works</h2>
+            <p>Loans are funded and repaid in SOL. The loan record shows the remaining balance after each payment.</p>
+          </div>
           <ol>
-            <li><FileSignature aria-hidden="true" /><span>Agree on the loan terms</span></li>
-            <li><Wallet aria-hidden="true" /><span>The lender sends SOL</span></li>
-            <li><CircleCheck aria-hidden="true" /><span>The borrower pays it back</span></li>
+            <li>
+              <FileSignature aria-hidden="true" />
+              <div><h3>Agree on the terms</h3><p>The lender and borrower agree on the amount to repay and the due date.</p></div>
+            </li>
+            <li>
+              <Wallet aria-hidden="true" />
+              <div><h3>Fund the loan</h3><p>Both parties sign. The lender sends SOL directly to the borrower.</p></div>
+            </li>
+            <li>
+              <CircleCheck aria-hidden="true" />
+              <div><h3>Repay the lender</h3><p>Each payment reduces the balance recorded for the loan.</p></div>
+            </li>
           </ol>
         </div>
-      </div>
-    </section>
-    <section className="rf-wrap rf-products" aria-labelledby="rf-product-heading">
-      <h2 id="rf-product-heading">Lending and wallet tools</h2>
-      <div className="rf-product-grid">
-        <Link to="/lending"><FileSignature aria-hidden="true" /><h3>Loan lookup</h3><p>Enter a loan address to see the terms, due date, and amount owed.</p><ArrowUpRight size={20} /></Link>
-        <Link to="/solana"><Wallet aria-hidden="true" /><h3>Solana wallet</h3><p>View your balance, see recent transactions, or send SOL on the test network.</p><ArrowUpRight size={20} /></Link>
-        <Link to="/developers"><FileCode aria-hidden="true" /><h3>Developers</h3><p>View the program address and source code.</p><ArrowUpRight size={20} /></Link>
-      </div>
-    </section>
+      </section>
+
+      <section className="rf-wrap rf-landing-links" aria-labelledby="rf-devnet-tools">
+        <h2 id="rf-devnet-tools">Explore Ravfia on Devnet</h2>
+        <ul>
+          <li>
+            <Link to="/solana">
+              <Wallet aria-hidden="true" />
+              <div><h3>Solana wallet</h3><p>Connect a browser wallet to view your balance, check transactions, and send test SOL.</p></div>
+              <ArrowUpRight className="rf-landing-arrow" aria-hidden="true" />
+            </Link>
+          </li>
+          <li>
+            <Link to="/developers">
+              <FileCode aria-hidden="true" />
+              <div><h3>Lending program</h3><p>Find the Devnet program address and read the source code.</p></div>
+              <ArrowUpRight className="rf-landing-arrow" aria-hidden="true" />
+            </Link>
+          </li>
+        </ul>
+      </section>
+    </div>
   </Site>
 }

@@ -9,7 +9,7 @@ import styles from './home.css?url'
 export const siteStyle = { rel: 'stylesheet', href: styles }
 
 const pages = [
-  { to: '/lending', label: 'Lending' },
+  { to: '/lending', label: 'Loan lookup' },
   { to: '/solana', label: 'Wallet' },
   { to: '/developers', label: 'Developers' },
 ] as const
@@ -27,7 +27,7 @@ export function Site({ children }: { children: ReactNode }) {
         <Brand />
         <nav className="rf-desktop-nav" aria-label="Main navigation"><Navigation /></nav>
         <Button className="rf-button rf-accent rf-desktop-cta" href="/solana" weight="default">
-          <span>Open wallet</span><ArrowRight size={16} aria-hidden="true" />
+          <span>Go to wallet</span><ArrowRight size={16} aria-hidden="true" />
         </Button>
         <details className="rf-mobile-nav" ref={mobileNav} onKeyDown={event => {
           if (event.key === 'Escape' && event.currentTarget.open) {
@@ -42,7 +42,7 @@ export function Site({ children }: { children: ReactNode }) {
         </details>
       </div>
     </header>
-    <main id="main">{children}</main>
+    <main id="main" tabIndex={-1}>{children}</main>
     <footer className="rf-footer">
       <div className="rf-wrap">
         <Brand />
