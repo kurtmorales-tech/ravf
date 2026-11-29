@@ -35,17 +35,14 @@ svg { display: block; flex-shrink: 0; width: 18px; height: 18px; }
 .header-nav a, .wallet-trigger, .icon-button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; padding-inline: 12px; border-radius: 8px; color: #545652; font-size: .9375rem; font-weight: 450; }
 .header-nav a:hover, .wallet-trigger:hover, .icon-button:hover { color: var(--ink); background: var(--soft); }
 .header-nav a[aria-current], .main-nav a[aria-current] { color: var(--ink); background: var(--accent); }
-.wallet-trigger { min-width: 0; padding-inline: 10px; border: 1px solid var(--accent-edge); background: var(--accent); }
-.wallet-trigger:hover { background: var(--accent-hover); }
+.shell .wallet-trigger { min-width: 0; padding-inline: 10px; border: 1px solid var(--accent-edge); background: var(--accent); color: var(--ink); }
+.shell .wallet-trigger:hover { background: var(--accent-hover); }
+.wallet-trigger > .font-label { display: inline-flex; align-items: center; min-width: 0; gap: 7px; padding: 0; font: inherit; }
 .wallet-trigger span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .icon-button { min-width: 44px; padding: 0; border: 0; background: transparent; }
-.brand.mobile-brand, .mobile-menu { display: none; }
+.mobile-brand, .mobile-menu { display: none; }
 .sidebar { position: fixed; z-index: 5; inset: 0 auto 0 0; width: var(--rail); padding: 25px 18px 18px; overflow: auto; background: var(--surface); border-right: 1px solid var(--line); }
-.brand { display: inline-flex; align-items: center; gap: 11px; width: fit-content; }
-.brand img { display: block; width: 39px; height: 39px; }
 .desktop-brand { margin: 0 0 49px 8px; }
-.brand b { font-size: .95rem; font-weight: 450; letter-spacing: .17em; }
-.brand small { display: block; color: var(--muted); font-size: .8125rem; white-space: nowrap; }
 .main-nav { display: grid; gap: 20px; }
 .nav-group { display: grid; gap: 3px; }
 .nav-group h2 { padding: 0 10px 4px; color: var(--muted); font-size: .75rem; font-weight: 450; letter-spacing: .09em; text-transform: uppercase; }
@@ -122,7 +119,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
 @media (max-width: 960px) {
   :root { --rail: 0px; --header: 64px; }
   .header-nav { display: none; }
-  .mobile-menu, .brand.mobile-brand { display: inline-flex; }
+  .mobile-menu, .mobile-brand { display: inline-flex; }
   .topbar { justify-content: flex-start; gap: 10px; }
   .topbar .wallet-trigger { margin-left: auto; }
   .sidebar { inset: var(--header) auto 0 0; width: min(270px, 90vw); display: none; box-shadow: 9px 0 25px #21231b19; }
@@ -136,8 +133,8 @@ input::placeholder { color: var(--muted); opacity: 1; }
   .top-grid { grid-template-columns: minmax(0, 1fr); }
   .balance-card { min-height: 190px; padding: 19px; }
   .topbar { padding-inline: 9px; }
-  .brand img { width: 32px; height: 32px; }
-  .brand b { font-size: .82rem; }
+  .mobile-brand .ravfia-mark { width: 34px; height: 34px; }
+  .mobile-brand { font-size: 1rem; gap: 7px; }
   .wallet-trigger { gap: 5px; max-width: 45%; font-size: .8125rem; }
   .activity th, .activity td { padding-inline: 10px; }
 }

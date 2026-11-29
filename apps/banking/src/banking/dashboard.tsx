@@ -1,5 +1,8 @@
 import { address, getTransactionEncoder, isAddress } from '@solana/kit'
 import { Effect } from 'effect'
+import { Link } from '@tanstack/react-router'
+import { Button } from '@once-ui-system/core/components/Button'
+import { Brand } from '../brand'
 import { Activity as ActivityIcon, ArrowDownUp, ArrowUpRight, Eye, EyeOff, Layers, LayoutDashboard, Menu, RefreshCw, Wallet as WalletIcon, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -65,7 +68,7 @@ export function Dashboard() {
       const result = await next.features['standard:connect'].connect()
       const available = compatibleAccounts(result.accounts)
       if (available.length === 0) {
-        setConnectionError('Enable a devnet account in your wallet and reconnect.')
+        setConnectionError('Enable a Devnet account in your wallet and reconnect.')
         return
       }
       observedAccounts.current = available
@@ -114,6 +117,7 @@ export function Dashboard() {
     navigate('accounts')
     const target = wallet ? walletPanel.current : connectTarget.current ?? walletPanel.current
     target?.focus()
+    target?.scrollIntoView({ block: 'nearest' })
   }
 
   function openTransfer() {
@@ -132,26 +136,20 @@ export function Dashboard() {
         <button className="icon-button mobile-menu" type="button" aria-controls="sidebar"
           aria-expanded={menuOpen} aria-label={menuOpen ? 'Close navigation' : 'Open navigation'}
           onClick={() => setMenuOpen(open => !open)}>{menuOpen ? <X /> : <Menu />}</button>
-        <a className="brand mobile-brand" href="/" aria-label="Ravfia home">
-          <img src="/ravfia.jpeg" alt="" /> <b>RAVFIA</b>
-        </a>
+        <Brand className="mobile-brand" />
         <nav className="header-nav" aria-label="Quick navigation">
           {nav.map(({ name, id }) => (
             <a key={id} href={`#${id}`} aria-current={section === id ? 'location' : undefined}
               onClick={() => navigate(id)}>{name}</a>
           ))}
-          <a href="#services" aria-current={section === 'services' ? 'location' : undefined}
-            onClick={() => navigate('services')}>Lending</a>
+          <Link to="/lending">Lending</Link>
         </nav>
-        <button className="wallet-trigger" type="button" onClick={focusWallet}>
-          <WalletIcon aria-hidden="true" /> <span>{connection ? connection.wallet.name : 'Connect wallet'}</span>
-        </button>
+        <Button className="wallet-trigger" type="button" weight="default" onClick={focusWallet}>
+          <WalletIcon aria-hidden="true" /> <span>{connection ? 'Manage wallet' : 'Connect wallet'}</span>
+        </Button>
       </header>
       <aside className="sidebar" id="sidebar" data-open={menuOpen}>
-        <a className="brand desktop-brand" href="/" aria-label="Ravfia home">
-          <img src="/ravfia.jpeg" alt="" />
-          <span><b>RAVFIA</b><small>Solana wallet</small></span>
-        </a>
+        <Brand className="desktop-brand" />
         <nav className="main-nav" aria-label="Workspace navigation">
           <div className="nav-group">
             <h2>Wallet</h2>
@@ -165,9 +163,8 @@ export function Dashboard() {
             <button type="button" onClick={openTransfer}><ArrowDownUp aria-hidden="true" />Transfers</button>
           </div>
           <div className="nav-group">
-            <h2>Borrow</h2>
-            <a href="#services" aria-current={section === 'services' ? 'location' : undefined}
-              onClick={() => navigate('services')}><Layers aria-hidden="true" />Lending</a>
+            <h2>Lending</h2>
+            <Link to="/lending"><Layers aria-hidden="true" />Look up a loan</Link>
           </div>
         </nav>
       </aside>
@@ -175,7 +172,7 @@ export function Dashboard() {
       <main className="workspace" id="main" tabIndex={-1}>
         <div className="page-head">
           <div><h1>Wallet overview</h1><p>Your balances and recent account activity.</p></div>
-          <span className="network">Solana devnet</span>
+          <span className="network">Solana Devnet (test network)</span>
         </div>
 
         <div className="top-grid">
@@ -189,7 +186,7 @@ export function Dashboard() {
                 )}
               </div>
               <strong className="balance-display">{current?.snapshot ? (showBalance ? formatSol(current.snapshot.balance) : '••••') : '—'} <small>SOL</small></strong>
-              <p className="balance-caption">{connection ? 'Available in the selected wallet account' : 'Connect your wallet to view your balance'}</p>
+              <p className="balance-caption">{connection ? 'Balance for the selected account' : 'Connect your wallet to view your balance'}</p>
             </div>
             <span className="balance-meta"><WalletIcon aria-hidden="true" /> Native SOL</span>
           </section>
@@ -199,7 +196,7 @@ export function Dashboard() {
               <button type="button" onClick={openTransfer}><ArrowDownUp aria-hidden="true" /> Transfer SOL</button>
               <button type="button" onClick={focusWallet}><WalletIcon aria-hidden="true" /> Manage wallet</button>
               <a href="#activity" onClick={() => navigate('activity')}><ActivityIcon aria-hidden="true" /> View activity</a>
-              <a href="#services" onClick={() => navigate('services')}><Layers aria-hidden="true" /> View lending</a>
+              <Link to="/lending"><Layers aria-hidden="true" /> Look up a loan</Link>
             </div>
           </section>
         </div>
@@ -209,7 +206,7 @@ export function Dashboard() {
           <section className="panel wallet-card" ref={walletPanel} tabIndex={-1} aria-labelledby="wallet-title">
             <div className="wallet-heading">
               <span className="tile-icon"><WalletIcon aria-hidden="true" /></span>
-              <div><h3 id="wallet-title">Solana wallet</h3><p>{wallet ? wallet.name : 'Wallet Standard'}</p></div>
+              <div><h3 id="wallet-title">Solana wallet</h3><p>{wallet ? wallet.name : 'Not connected'}</p></div>
             </div>
             {wallet ? (
               <>
@@ -224,17 +221,17 @@ export function Dashboard() {
               </>
             ) : wallets.length ? (
               <label className="wallet-select">
-                <span>Select a devnet wallet</span>
+                <span>Select a Devnet wallet</span>
                 <select ref={connectTarget} value="" disabled={connecting} onChange={event => void connect(Number(event.target.value))}>
                   <option value="" disabled>{connecting ? 'Connecting…' : 'Choose a wallet'}</option>
                   {wallets.map((option, index) => <option key={index} value={index}>{option.name}</option>)}
                 </select>
               </label>
             ) : (
-              <p>Install or unlock a Wallet Standard browser wallet that supports Solana devnet and v0 signing.</p>
+              <p>Unlock a compatible Solana wallet in this browser and switch it to Devnet.</p>
             )}
             {connectionError && <p className="error" role="alert">{connectionError}</p>}
-            {wallet && !connection && <p>Switch your wallet to an available devnet account.</p>}
+            {wallet && !connection && <p>Switch your wallet to an available Devnet account.</p>}
           </section>
         </section>
 
@@ -252,7 +249,7 @@ export function Dashboard() {
           <div className="section-head"><h2 id="lending-title">Lending</h2></div>
           <div className="panel lending-card">
             <span className="tile-icon"><Layers aria-hidden="true" /></span>
-            <div><h3>Loan lookup</h3><p>Read a Ravfia loan account on Devnet.</p><a className="text-button" href="/lending">Look up a loan</a></div>
+            <div><h3>Loan lookup</h3><p>Check a loan’s terms, due date, and amount owed.</p><Link className="text-button" to="/lending">Look up a loan</Link></div>
           </div>
         </section>
       </main>
@@ -276,8 +273,8 @@ function Activity({ connected, snapshot, error }: { connected: boolean; snapshot
   if (!snapshot?.activity.length) {
     return (
       <p className="empty" role="status">
-        {connected ? (snapshot ? 'No transactions for this account on devnet yet.' : 'Loading devnet activity…') :
-          'Connect a wallet to see its Solana devnet transactions.'}
+        {connected ? (snapshot ? 'No transactions for this account on Devnet yet.' : 'Loading Devnet activity…') :
+          'Connect a wallet to see its Solana Devnet transactions.'}
       </p>
     )
   }
@@ -315,7 +312,7 @@ function TransferPanel({ connection, getConnection, canSign, onConfirmed }: {
     event.preventDefault()
     if (!connection || locked.current) return
     locked.current = true
-    setBusy('Simulating…')
+    setBusy('Checking transfer…')
     setError('')
     try {
       const result = await bankingRuntime.runPromise(Effect.result(
@@ -367,14 +364,14 @@ function TransferPanel({ connection, getConnection, canSign, onConfirmed }: {
         return
       }
       const { signature, wire } = signed.success
-      setReceipt({ signature, status: 'Checking devnet for confirmation…' })
+      setReceipt({ signature, status: 'Checking Devnet for confirmation…' })
       setReview(undefined)
       setBusy('Confirming…')
       await bankingRuntime.runPromise(Effect.result(broadcastTransfer(wire)))
       const result = await bankingRuntime.runPromise(Effect.result(watchTransfer(signature)))
       const status = result._tag === 'Failure' ? 'unknown' : result.success
       setReceipt({ signature, status: {
-        confirmed: 'Confirmed on devnet',
+        confirmed: 'Confirmed on Devnet',
         failed: 'Devnet recorded the transaction as failed',
         unknown: 'Confirmation unavailable. Check the signature before sending again.',
       }[status] })
@@ -406,7 +403,7 @@ function TransferPanel({ connection, getConnection, canSign, onConfirmed }: {
         </div>
       ) : review ? (
         <div className="review">
-          <h3>Review devnet transfer</h3>
+          <h3>Review Devnet transfer</h3>
           <dl>
             <dt>To</dt><dd className="full-address">{review.recipient}</dd>
             <dt>Amount</dt><dd>{formatSol(review.amount)} SOL</dd>
@@ -424,7 +421,7 @@ function TransferPanel({ connection, getConnection, canSign, onConfirmed }: {
             placeholder="Solana address" maxLength={44} autoComplete="off" spellCheck={false} required disabled={Boolean(busy)} /></label>
           <label>Amount <span className="currency">SOL</span><input value={amount} onChange={event => setAmount(event.target.value)}
             placeholder="0.00" inputMode="decimal" autoComplete="off" maxLength={20} required disabled={Boolean(busy)} /></label>
-          <button className="primary" type="submit" disabled={!connection || Boolean(busy)}>{busy || (connection ? 'Continue' : 'Connect a wallet to continue')}</button>
+          <button className="primary" type="submit" disabled={!connection || Boolean(busy)}>{busy || (connection ? 'Review transfer' : 'Connect a wallet to continue')}</button>
         </form>
       )}
       {error && <p className="error" role="alert">{error}</p>}

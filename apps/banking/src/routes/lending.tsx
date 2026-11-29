@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { Button } from '@once-ui-system/core/components/Button'
 import { ArrowRight } from 'lucide-react'
 import { Effect } from 'effect'
 import { address, isAddress } from '@solana/kit'
@@ -11,7 +12,7 @@ export const Route = createFileRoute('/lending')({
   loaderDeps: ({ search }) => ({ loan: search.loan }),
   loader: async ({ deps: { loan }, abortController }) => {
     if (loan === undefined) return null
-    if (!isAddress(loan)) return { notice: 'Enter a valid Solana loan address.' }
+    if (!isAddress(loan)) return { notice: 'Check the loan address and try again.' }
     return bankingRuntime.runPromise(
       readLoan(address(loan)).pipe(
         Effect.map(record => record ? {
@@ -40,22 +41,22 @@ function Lending() {
   return <Site>
     <section className="rf-page">
       <div className="rf-wrap">
-        <h1>Look up a loan.</h1>
-        <p>Read the terms and current outstanding balance of a Ravfia loan on Solana Devnet.</p>
+        <h1>Look up a loan</h1>
+        <p>Check the loan terms, due date, and amount owed on the Solana test network.</p>
       </div>
     </section>
     <section className="rf-wrap rf-content" aria-labelledby="rf-lookup">
       <h2 id="rf-lookup">Loan address</h2>
       <form key={loan ?? ''} className="rf-panel rf-form" method="get" action="/lending">
-        <label htmlFor="loan-address">Solana loan account address</label>
+        <label htmlFor="loan-address">Loan account address</label>
         <input id="loan-address" name="loan" defaultValue={loan} required maxLength={44} autoComplete="off" spellCheck={false} aria-describedby="rf-loan-help" />
-        <button className="rf-button rf-dark" type="submit">Find loan <ArrowRight size={17} /></button>
-        <p id="rf-loan-help">Use the loan’s program-derived address. No wallet connection is needed.</p>
+        <Button className="rf-button rf-dark" type="submit" weight="default"><span>Find loan</span><ArrowRight size={17} aria-hidden="true" /></Button>
+        <p id="rf-loan-help">Use the address for the loan itself, not your wallet address. You do not need to connect a wallet.</p>
       </form>
       {result && ('notice' in result
         ? <p className="rf-result" role="status">{result.notice}</p>
         : <dl className="rf-panel rf-result rf-record">
-          <div><dt>Outstanding</dt><dd>{result.outstanding} SOL</dd></div>
+          <div><dt>Amount owed</dt><dd>{result.outstanding} SOL</dd></div>
           <div><dt>Principal</dt><dd>{result.principal} SOL</dd></div>
           <div><dt>Original total due</dt><dd>{result.totalDue} SOL</dd></div>
           <div><dt>Due date (UTC)</dt><dd>{result.dueAt}</dd></div>
