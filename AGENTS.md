@@ -6,4 +6,6 @@ Use `cargo check --workspace --locked`, `cargo test --workspace --locked`, and `
 
 Keep README.md short, simple, and playful. Group details under collapsible sections with emoji labels.
 
+Use relevant Codex skills and prefer built-in Codex tools when available. When testing a user-facing change, open the changed page or workflow in the Codex browser tool and exercise it. Use a local browser if the Codex browser is unavailable. Save browser screenshots in the project-root `screenshots/` directory with descriptive names. Capture desktop and mobile views when the change affects responsive layout. Link the saved screenshots in the handoff and report any browser checks that could not run.
+
 Commit and push completed RavF changes to `kurtmorales-tech/ravf` on GitHub. Review the staged file list and keep keypairs, environment files, build outputs, and demo frontends out of source commits.
