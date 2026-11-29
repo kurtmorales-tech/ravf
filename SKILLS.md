@@ -1,0 +1,7 @@
+# RavF skill map
+
+| Work | Skill or reference |
+| --- | --- |
+| Rust lending program, IDL, and runtime validation | `solana-dev`, Solana Developer MCP, Anchor 1.2.2, and LiteSVM |
+| Devnet CLI deployment and keypair handling | `solana-dev` and [Solana program deployment documentation](https://solana.com/docs/programs/deploying) |
+| Deployment job secret injection | [Cloudflare Workers Builds configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#environment-variables) |

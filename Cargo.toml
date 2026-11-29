@@ -1,0 +1,13 @@
+[workspace]
+resolver = "3"
+members = ["programs/ravf-lending"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+license = "MIT"
+repository = "https://github.com/kurtmorales-tech/ravf"
+
+[profile.release]
+overflow-checks = true
