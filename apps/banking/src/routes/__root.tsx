@@ -9,7 +9,7 @@ export const Route = createRootRoute({
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       { title: 'Ravfia' },
     ],
-    links: [{ rel: 'icon', type: 'image/jpeg', href: '/ravfia.jpeg' }],
+    links: [{ rel: 'icon', type: 'image/png', href: '/ravfia-mark.png' }],
   }),
   shellComponent: RootDocument,
 })

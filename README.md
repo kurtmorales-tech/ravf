@@ -1,6 +1,6 @@
 # Ravfia
 
-<img src="Ravfia.jpeg" alt="Ravfia logo with a gold R shield and wordmark" width="240">
+<img src="apps/banking/public/ravfia-mark.png" alt="Ravfia telescope logo" width="96">
 
 A Rust and Anchor lending program for **Solana devnet**. Fund a fixed-term SOL loan, repay it in pieces, and watch the balance hit zero. 🎯
 

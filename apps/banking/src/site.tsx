@@ -18,7 +18,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
 
 export function Brand({ className }: { className: string }) {
   return <Link className={className} to="/" aria-label="Ravfia home">
-    <img src="/ravfia.jpeg" alt="" width="44" height="44" />
+    <img src="/ravfia-mark.png" alt="" width="35" height="35" />
     <span>Ravfia</span>
   </Link>
 }
