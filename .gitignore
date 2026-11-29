@@ -1,0 +1,52 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Rust
+target/
+.anchor/
+*.so
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+
+# Environment
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.secrets/
+.ravf-devnet.*/
+*-keypair.json
+*.keypair.json
+*.secret.json
+*.key
+*.pem
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# React Native
+apps/mobile/.expo/
+apps/mobile/ios/
+apps/mobile/android/
+
+# Test
+coverage/
+tmp/
+
+# Logs
+*.log
+pnpm-debug.log*
