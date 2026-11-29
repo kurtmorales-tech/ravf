@@ -8,4 +8,6 @@ Keep README.md short, simple, and playful. Group details under collapsible secti
 
 Use relevant Codex skills and prefer built-in Codex tools when available. When testing a user-facing change, open the changed page or workflow in the Codex browser tool and exercise it. Use a local browser if the Codex browser is unavailable. Save browser screenshots in the project-root `screenshots/` directory with descriptive names. Capture desktop and mobile views when the change affects responsive layout. Link the saved screenshots in the handoff and report any browser checks that could not run.
 
+For Ravfia web design, use this project's direction in place of global design conventions. Use regular-weight sans-serif typography, `#f3f7c0` as the primary accent, and restrained motion that respects reduced-motion preferences. Give the lending, wallet, and developer workflows dedicated routes. Keep sample balances and simulated workflows out of the site.
+
 Commit and push completed RavF changes to `kurtmorales-tech/ravf` on GitHub. Review the staged file list and keep keypairs, environment files, build outputs, and demo frontends out of source commits.
