@@ -1,5 +1,9 @@
 # RavF project brief
 
-RavF is a Rust and Anchor workspace. The program lives in `programs/ravf-lending` and manages authority-owned markets, risk limits, and pause settings. Keep development focused on the Rust program and its deployment workflow.
+RavF is a Rust and Anchor workspace. The program lives in `programs/ravf-lending` and manages authority-owned markets and fixed-term native SOL loan funding and repayment. Use the loan PDA and outstanding balance as the source of truth. Keep development focused on the Rust program and its deployment workflow.
 
 Use `cargo check --workspace --locked`, `cargo test --workspace --locked`, and `bash -n scripts/deploy-devnet.sh` for offline verification. Anchor's configured provider is devnet. Its local wallet path is `.secrets/devnet-keypair.json`, resolved from the repository root. The repository deploy entry point is `scripts/deploy-devnet.sh`, which deploys the built SBF artifact with `anchor program deploy --provider.cluster devnet`. The deployment runner injects `SOLANA_DEVNET_KEYPAIR` from its secret store. Keep wallet data out of source files and logs.
+
+Keep README.md short, simple, and playful. Group details under collapsible sections with emoji labels.
+
+Commit and push completed RavF changes to `kurtmorales-tech/ravf` on GitHub. Review the staged file list and keep keypairs, environment files, build outputs, and demo frontends out of source commits.

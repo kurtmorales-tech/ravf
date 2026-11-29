@@ -1,10 +1,22 @@
-# RavF lending program
+# 🏦 RavF
 
-RavF is a Rust and Anchor workspace for a Solana lending market. The program initializes authority-owned market accounts and validates risk limits and market pause settings. The repository deployment workflow targets Solana devnet at `https://api.devnet.solana.com`.
+A Rust and Anchor lending program for **Solana devnet**. Fund a fixed-term SOL loan, repay it in pieces, and watch the balance hit zero. 🎯
 
-## Check and build
+<details>
+<summary>💸 How loans work</summary>
 
-Use the Rust version declared in `Cargo.toml`, Anchor 1.2.2, and the Solana CLI with its SBF build tools.
+1. The lender opens a market and unpauses funding.
+2. Both parties sign `fund_loan` with the principal, total due, due date, and loan ID. SOL goes directly to the borrower.
+3. The borrower signs `repay_loan` with the payment and last observed balance. Repayments go to the recorded lender, even while funding is paused.
+
+Amounts are in lamports. Loans are unsecured and accept late repayment.
+
+</details>
+
+<details>
+<summary>🛠️ Build and test</summary>
+
+Use Rust, Anchor 1.2.2, and the Solana SBF tools.
 
 ```sh
 cargo check --workspace --locked
@@ -13,20 +25,21 @@ bash -n scripts/deploy-devnet.sh
 anchor build --program-name ravf_lending --arch v2 --ignore-keys --provider.cluster devnet
 ```
 
-The build produces `target/deploy/ravf_lending.so` and `target/idl/ravf_lending.json`. A first deployment requires a secure program keypair that matches `declare_id!` and the `[programs.devnet]` entry. If you change the program identity, update both declarations and rebuild.
+Find the program in `target/deploy/ravf_lending.so` and the IDL in `target/idl/ravf_lending.json`.
 
-## Deploy to devnet
+</details>
 
-The Cloudflare build target is `ravf-devnet`. Link the RavF source repository to this Worker before configuring its build secret.
+<details>
+<summary>🚀 Deploy to devnet</summary>
 
-The local Anchor wallet is `.secrets/devnet-keypair.json` relative to the repository root. The directory is Git-ignored. Use the deployment wallet’s raw JSON as `SOLANA_DEVNET_KEYPAIR` in the deployment environment.
-
-Run the script in a private shell or deployment job provisioned with Anchor 1.2.2 and `solana-keygen`. Configure the Cloudflare job to inject `SOLANA_DEVNET_KEYPAIR` as a build-time secret containing the raw Solana JSON keypair array. A Worker runtime secret applies to that Worker. A deployment shell needs its own secret injection. See [Cloudflare Workers Builds configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#environment-variables).
-
-For a first deployment, set `SOLANA_DEVNET_PROGRAM_KEYPAIR` to the path of the provisioned devnet program signer. The payer wallet must have devnet SOL. For an upgrade, the payer wallet must hold the program's upgrade authority. If the program signer variable is unset, the script uses the declared public program ID for the upgrade.
+- Inject the funded devnet wallet’s JSON as `SOLANA_DEVNET_KEYPAIR`. The local wallet file lives in the Git-ignored `.secrets/` directory.
+- On first deploy, set `SOLANA_DEVNET_PROGRAM_KEYPAIR` to the program signer’s file path. Its address must match `declare_id!` and `Anchor.toml`. For upgrades, use the existing upgrade authority.
+- For Cloudflare, link `ravf-devnet` to the source repo and add the wallet JSON as a [build-time secret](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#environment-variables).
 
 ```sh
 ./scripts/deploy-devnet.sh
 ```
 
-The script uses Anchor 1.2.2’s `anchor program deploy` subcommand for the built SBF artifact, with an explicit devnet provider and temporary wallet. It deletes temporary wallet and buffer signer files on exit. The IDL stays in the build output. Keep deploy secrets in the private environment and keep shell tracing disabled when provisioning them. If a deployment is interrupted after a buffer is created, inspect devnet buffers owned by the deployment wallet before retrying.
+The script uses `https://api.devnet.solana.com` and cleans up temporary signer files on exit.
+
+</details>
