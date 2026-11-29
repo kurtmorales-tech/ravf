@@ -12,8 +12,8 @@ function Developers() {
   return <Site>
     <section className="rf-page">
       <div className="rf-wrap">
-        <h1>Build with Ravfia.</h1>
-        <p>The Anchor program manages authority-owned markets and fixed-term native SOL loans.</p>
+        <h1>Lending program</h1>
+        <p>Ravfia’s Anchor program funds and tracks fixed-term SOL loans on Solana Devnet.</p>
       </div>
     </section>
     <section className="rf-wrap rf-content" aria-labelledby="rf-program">
@@ -22,14 +22,14 @@ function Developers() {
         <p>Program address</p>
         <code>{programAddress}</code>
         <div className="rf-actions">
-          <a className="rf-button rf-accent" href="https://github.com/kurtmorales-tech/ravf/tree/main/programs/ravf-lending">Read program source <ArrowUpRight size={16} /></a>
+          <a className="rf-button rf-accent" href="https://github.com/kurtmorales-tech/ravf/tree/main/programs/ravf-lending">View source on GitHub <ArrowUpRight size={16} /></a>
           <a className="rf-button" href={`https://explorer.solana.com/address/${programAddress}?cluster=devnet`}>View on Solana Explorer <ArrowUpRight size={16} /></a>
         </div>
       </div>
       <div className="rf-notes">
-        <h3>Funding</h3><p>The lender and borrower sign the funding instruction. SOL goes directly to the borrower.</p>
-        <h3>Repayment</h3><p>The borrower supplies their last observed outstanding balance with each payment. The program rejects stale balances and sends repayments to the recorded lender.</p>
-        <Link to="/lending">Look up a loan address</Link>
+        <h3>Funding</h3><p>The lender and borrower both sign the transaction. It sends SOL from the lender directly to the borrower.</p>
+        <h3>Repayment</h3><p>Each repayment includes the balance the borrower expects to owe. If that balance still matches the loan record, the program sends the payment to the lender. Otherwise, the borrower must check the balance and try again.</p>
+        <Link to="/lending">Go to loan lookup</Link>
       </div>
     </section>
   </Site>

@@ -19,8 +19,8 @@ body:has(.rf-site) { margin: 0; }
 .rf-header { border-bottom: 1px solid var(--line); position: relative; z-index: 2; }
 .rf-nav, .rf-brand, .rf-desktop-nav { display: flex; align-items: center; }
 .rf-nav { min-height: 76px; justify-content: space-between; gap: 22px; }
-.rf-brand { gap: 10px; font-size: 1.45rem; letter-spacing: -.055em; }
-.rf-brand img { display: block; border-radius: 6px; }
+.rf-brand { gap: 10px; font-size: 1.45rem; letter-spacing: -.035em; }
+.rf-brand img { display: block; border-radius: 8px; }
 .rf-desktop-nav { gap: clamp(20px, 4.3vw, 62px); font-size: .935rem; }
 .rf-desktop-nav a:hover, .rf-desktop-nav a[aria-current], .rf-footer a:hover { text-decoration: underline; text-underline-offset: 5px; }
 .rf-mobile-nav { display: none; }
@@ -33,14 +33,14 @@ body:has(.rf-site) { margin: 0; }
   min-height: 46px;
   padding: 9px 16px;
   border: 1px solid #505446;
-  border-radius: 4px;
+  border-radius: 8px;
   color: var(--ink);
   background: transparent;
-  font: 450 .9rem/1.35 'Inter Variable', Inter, sans-serif;
+  font: 400 .9rem/1.35 'Inter Variable', Inter, sans-serif;
   cursor: pointer;
   transition: background 180ms ease, color 180ms ease;
 }
-.rf-site .rf-button:hover { background: #fff; }
+.rf-site .rf-button:hover { background: #f8f9e4; }
 .rf-site .rf-dark { color: #fff; background: var(--ink); }
 .rf-site .rf-dark:hover { background: #42463a; }
 .rf-site .rf-accent { background: var(--accent); }
@@ -55,15 +55,9 @@ body:has(.rf-site) { margin: 0; }
   gap: clamp(32px, 7vw, 100px);
   padding-block: 74px;
 }
-.rf-site h1 { font-size: clamp(3rem, 6.3vw, 6rem); line-height: .99; letter-spacing: -.077em; font-weight: 365; }
+.rf-site h1 { font-size: clamp(3rem, 6.3vw, 6rem); line-height: .99; letter-spacing: -.06em; font-weight: 400; }
 .rf-hero p, .rf-page p { margin-top: 23px; color: var(--muted); font-size: clamp(1rem, 1.6vw, 1.22rem); max-width: 43ch; }
 .rf-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 27px; }
-.rf-enter { animation: rf-rise 450ms ease-out both; }
-.rf-enter + .rf-enter { animation-delay: 120ms; }
-@keyframes rf-rise {
-  from { opacity: 0; transform: translateY(11px); }
-  to { opacity: 1; transform: translateY(0); }
-}
 
 .rf-process { padding: clamp(18px, 3vw, 38px); background: #fbfcea; border: 1px solid #bdc18d; border-radius: 9px; }
 .rf-process > p { margin: 0 0 14px; font-size: .83rem; }
@@ -72,7 +66,7 @@ body:has(.rf-site) { margin: 0; }
 .rf-process li svg { flex: none; width: 21px; height: 21px; stroke-width: 1.5; }
 
 .rf-products, .rf-content { padding-block: clamp(45px, 7vw, 84px); }
-.rf-site h2 { font-size: clamp(1.9rem, 3.8vw, 3.35rem); line-height: 1.12; letter-spacing: -.058em; font-weight: 380; }
+.rf-site h2 { font-size: clamp(1.9rem, 3.8vw, 3.35rem); line-height: 1.12; letter-spacing: -.045em; font-weight: 400; }
 .rf-product-grid { margin-top: 28px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .rf-product-grid a { display: grid; grid-template-columns: 1fr auto; align-content: start; align-items: center; gap: 10px; padding: 22px; border: 1px solid var(--line); border-radius: 6px; transition: background 180ms ease; }
 .rf-product-grid a:hover { background: #f7f8e6; }

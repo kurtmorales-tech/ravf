@@ -90,7 +90,7 @@ export const readLoan = (loanAddress: Address) => Effect.gen(function* () {
 export const prepareTransfer = (input: unknown, payer: Address) => Effect.gen(function* () {
   const { recipient, amount } = yield* decodeTransfer(input, payer)
   const rpc = yield* SolanaRpc
-  const { value: lifetime } = yield* rpcEffect('Could not get a devnet blockhash.', abortSignal =>
+  const { value: lifetime } = yield* rpcEffect('Could not reach Solana Devnet to prepare the transfer. Try again.', abortSignal =>
     rpc.getLatestBlockhash({ commitment: 'confirmed' }).send({ abortSignal }))
   const transaction = pipe(
     createTransactionMessage({ version: 0 }),
@@ -109,12 +109,12 @@ export const prepareTransfer = (input: unknown, payer: Address) => Effect.gen(fu
   if (fee.value === null) {
     return yield* new BankingError({ message: 'The network could not estimate a fee. Review the transfer again.' })
   }
-  const simulation = yield* rpcEffect('Could not simulate the devnet transfer.', abortSignal =>
+  const simulation = yield* rpcEffect('Could not check the transfer on Solana Devnet. Try again.', abortSignal =>
     rpc.simulateTransaction(getBase64EncodedWireTransaction(transaction), {
       encoding: 'base64', commitment: 'confirmed', sigVerify: false,
     }).send({ abortSignal }))
   if (simulation.value.err !== null) {
-    return yield* new BankingError({ message: 'Devnet rejected the simulation. Check the recipient and available SOL, including fees.' })
+    return yield* new BankingError({ message: 'This transfer did not pass Devnet’s checks. Check the recipient and make sure you have enough SOL for the amount and fee.' })
   }
   return { recipient, amount, transaction, fee: fee.value }
 })
