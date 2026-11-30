@@ -10,6 +10,7 @@ import type { Address, ReadonlyUint8Array, Signature, Transaction, TransactionMe
 import { Context, Data, Effect, Layer, ManagedRuntime, Schema } from 'effect'
 
 export const chain = 'solana:devnet'
+export const devnetGenesisHash = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1'
 export const programAddress = address('Etg6wfcQjXqKaKARiWQwbNfx3DjZBPcrbyrSmwnfJ3wD')
 const rpcUrl = devnet('https://api.devnet.solana.com')
 export const explorerUrl = (signature: string) =>
@@ -54,15 +55,29 @@ function rpcEffect<A>(message: string, run: (signal: AbortSignal) => Promise<A>)
   }))
 }
 
+export const verifyDevnet = Effect.gen(function* () {
+  const rpc = yield* SolanaRpc
+  const genesis = yield* rpcEffect('Could not verify the Solana Devnet connection. Try again.', abortSignal =>
+    rpc.getGenesisHash().send({ abortSignal }))
+  if (genesis !== devnetGenesisHash) {
+    return yield* new BankingError({ message: 'This connection is not Solana Devnet. Transactions are blocked.' })
+  }
+})
+
 export const readAccount = (payer: Address) => Effect.gen(function* () {
   const rpc = yield* SolanaRpc
-  const [balance, activity] = yield* Effect.all([
+  yield* verifyDevnet
+  const [balance, activityResult] = yield* Effect.all([
     rpcEffect('Could not load your devnet balance.', abortSignal =>
       rpc.getBalance(payer, { commitment: 'confirmed' }).send({ abortSignal })),
     rpcEffect('Could not load your devnet activity.', abortSignal =>
-      rpc.getSignaturesForAddress(payer, { commitment: 'confirmed', limit: 12 }).send({ abortSignal })),
+      rpc.getSignaturesForAddress(payer, { commitment: 'confirmed', limit: 12 }).send({ abortSignal })).pipe(Effect.result),
   ], { concurrency: 'unbounded' })
-  return { balance: balance.value, activity }
+  return {
+    balance: balance.value, slot: balance.context.slot, observedAt: Date.now(),
+    activity: activityResult._tag === 'Success' ? activityResult.success : [],
+    activityError: activityResult._tag === 'Failure' ? activityResult.failure.message : undefined,
+  }
 })
 
 // Anchor Loan discriminator and serialized fields, as defined by the RavF IDL.
@@ -71,16 +86,21 @@ const loanDiscriminator = [20, 195, 70, 117, 165, 227, 182, 1]
 export function decodeLoan(bytes: ReadonlyUint8Array) {
   if (bytes.length !== 153 || !loanDiscriminator.every((byte, index) => bytes[index] === byte)) return null
   const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const principal = data.getBigUint64(112, true)
+  const totalDue = data.getBigUint64(120, true)
+  const outstanding = data.getBigUint64(136, true)
+  if (principal === 0n || totalDue < principal || outstanding > totalDue) return null
   return {
-    principal: data.getBigUint64(112, true),
-    totalDue: data.getBigUint64(120, true),
+    principal,
+    totalDue,
     dueAt: data.getBigInt64(128, true),
-    outstanding: data.getBigUint64(136, true),
+    outstanding,
   }
 }
 
 export const readLoan = (loanAddress: Address) => Effect.gen(function* () {
   const rpc = yield* SolanaRpc
+  yield* verifyDevnet
   const { value } = yield* rpcEffect('Could not read the loan account from Devnet. Try again.', abortSignal =>
     rpc.getAccountInfo(loanAddress, { encoding: 'base64', commitment: 'confirmed' }).send({ abortSignal }))
   if (!value || value.owner !== programAddress || value.executable) return null
@@ -90,6 +110,7 @@ export const readLoan = (loanAddress: Address) => Effect.gen(function* () {
 export const prepareTransfer = (input: unknown, payer: Address) => Effect.gen(function* () {
   const { recipient, amount } = yield* decodeTransfer(input, payer)
   const rpc = yield* SolanaRpc
+  yield* verifyDevnet
   const { value: lifetime } = yield* rpcEffect('Could not reach Solana Devnet to prepare the transfer. Try again.', abortSignal =>
     rpc.getLatestBlockhash({ commitment: 'confirmed' }).send({ abortSignal }))
   const transaction = pipe(
@@ -109,6 +130,11 @@ export const prepareTransfer = (input: unknown, payer: Address) => Effect.gen(fu
   if (fee.value === null) {
     return yield* new BankingError({ message: 'The network could not estimate a fee. Review the transfer again.' })
   }
+  const balance = yield* rpcEffect('Could not verify the available balance.', abortSignal =>
+    rpc.getBalance(payer, { commitment: 'confirmed' }).send({ abortSignal }))
+  if (balance.value < amount + fee.value) {
+    return yield* new BankingError({ message: 'You need enough Devnet SOL for both the transfer and the network fee.' })
+  }
   const simulation = yield* rpcEffect('Could not check the transfer on Solana Devnet. Try again.', abortSignal =>
     rpc.simulateTransaction(getBase64EncodedWireTransaction(transaction), {
       encoding: 'base64', commitment: 'confirmed', sigVerify: false,
@@ -116,7 +142,7 @@ export const prepareTransfer = (input: unknown, payer: Address) => Effect.gen(fu
   if (simulation.value.err !== null) {
     return yield* new BankingError({ message: 'This transfer did not pass Devnet’s checks. Check the recipient and make sure you have enough SOL for the amount and fee.' })
   }
-  return { recipient, amount, transaction, fee: fee.value }
+  return { recipient, amount, transaction, fee: fee.value, lifetime, preparedAt: Date.now() }
 })
 
 export type PreparedTransfer = Effect.Success<ReturnType<typeof prepareTransfer>>
@@ -145,6 +171,7 @@ export function verifySignedTransaction(reviewed: Transaction, signedBytes: Uint
 export const broadcastTransfer = (wire: ReturnType<typeof getBase64EncodedWireTransaction>) =>
   Effect.gen(function* () {
     const rpc = yield* SolanaRpc
+    yield* verifyDevnet
     return yield* rpcEffect('Broadcast response unavailable.', abortSignal =>
       rpc.sendTransaction(wire, {
         encoding: 'base64', preflightCommitment: 'confirmed', maxRetries: 0n,
@@ -153,9 +180,10 @@ export const broadcastTransfer = (wire: ReturnType<typeof getBase64EncodedWireTr
 
 export const watchTransfer = (signature: Signature) => Effect.gen(function* () {
   const rpc = yield* SolanaRpc
+  yield* verifyDevnet
   for (let attempt = 0; attempt < 12; attempt++) {
     const response = yield* rpcEffect('Confirmation is temporarily unavailable.', abortSignal =>
-      rpc.getSignatureStatuses([signature]).send({ abortSignal }))
+      rpc.getSignatureStatuses([signature], { searchTransactionHistory: true }).send({ abortSignal }))
     const status = response.value[0]
     if (status?.err) return 'failed' as const
     if (status?.confirmationStatus === 'confirmed' || status?.confirmationStatus === 'finalized') {
@@ -164,4 +192,14 @@ export const watchTransfer = (signature: Signature) => Effect.gen(function* () {
     if (attempt < 11) yield* Effect.sleep('2 seconds')
   }
   return 'unknown' as const
+})
+
+export const checkTransferLifetime = (prepared: PreparedTransfer) => Effect.gen(function* () {
+  const rpc = yield* SolanaRpc
+  yield* verifyDevnet
+  const height = yield* rpcEffect('Could not check whether this transfer is still valid.', abortSignal =>
+    rpc.getBlockHeight({ commitment: 'confirmed' }).send({ abortSignal }))
+  if (height > prepared.lifetime.lastValidBlockHeight) {
+    return yield* new BankingError({ message: 'This transfer review has expired. Edit and review it again.' })
+  }
 })

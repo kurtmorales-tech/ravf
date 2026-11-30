@@ -1,0 +1,48 @@
+.rf-token-hero .rf-token-network { font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; margin: 0 0 24px; }
+.rf-token-hero .rf-token-wallet-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 24px; font-size: .88rem; text-decoration: underline; text-underline-offset: 4px; }
+.rf-token-picker { display: inline-flex; padding: 4px; gap: 4px; background: #f4f5e9; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 32px; }
+.rf-token-picker button { min-width: 92px; min-height: 42px; border: 0; border-radius: 5px; font: inherit; font-size: .9rem; color: var(--ink); background: transparent; cursor: pointer; }
+.rf-token-picker button[aria-pressed=true] { background: var(--ink); color: white; }
+.rf-token-heading { display: flex; justify-content: space-between; gap: 20px; align-items: center; }
+.rf-token-account .rf-token-heading h2 { margin: 0; font-size: clamp(1.8rem, 3vw, 2.6rem); }
+.rf-token-heading p, .rf-token-details p { color: var(--muted); font-size: .9rem; margin-top: 10px; }
+.rf-token-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.rf-token-status { font-size: .78rem; color: #6d5020; background: #fff3df; border: 1px solid #e9d8bb; border-radius: 999px; padding: 8px 12px; }
+.rf-token-verified { background: #eef4de; border-color: #c7d5ab; color: #415a2e; }
+.rf-token-notice { margin-top: 20px !important; padding: 14px 18px; background: #fff3df; border: 1px solid #e9d8bb; border-radius: 6px; font-size: .9rem; color: #6d5020; }
+.rf-token-metrics { display: grid; grid-template-columns: 1.3fr .75fr 1fr; gap: 14px; margin: 26px 0 0; }
+.rf-token-metrics > div { border: 1px solid var(--line); border-radius: 10px; padding: 24px; min-width: 0; background: #fff; }
+.rf-token-metrics dt { color: var(--muted); font-size: .82rem; }
+.rf-token-metrics dd { font-size: clamp(1.3rem, 2.5vw, 2.4rem); letter-spacing: -.045em; margin: 12px 0 0; overflow-wrap: anywhere; }
+.rf-token-observation { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 14px; color: var(--muted); font-size: .78rem; }
+.rf-token-details { display: grid; grid-template-columns: 1.2fr 1fr; gap: 48px; margin-top: 44px; padding-top: 36px; border-top: 1px solid var(--line); }
+.rf-token-account h3 { font-size: 1.45rem; letter-spacing: -.025em; line-height: 1.25; }
+.rf-token-details code { display: block; margin: 20px 0; font: .82rem/1.7 ui-monospace, monospace; overflow-wrap: anywhere; }
+.rf-token-details details { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 16px; }
+.rf-token-details summary { cursor: pointer; font-size: .88rem; }
+.rf-token-permissions { border: 1px solid #d6dcae; border-radius: 10px; padding: 26px; background: #f7f9e6; }
+.rf-token-permissions > svg { margin-bottom: 14px; }
+.rf-token-permissions dl { margin: 18px 0; }
+.rf-token-permissions dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 18px; padding: 12px 0; border-bottom: 1px solid #d6dcae; font-size: .85rem; }
+.rf-token-permissions dd { margin: 0; text-align: right; }
+.rf-token-activity { margin-top: 44px; padding-top: 36px; border-top: 1px solid var(--line); }
+.rf-token-empty { padding: 28px 0; color: var(--muted); font-size: .9rem; }
+.rf-token-table { overflow-x: auto; margin-top: 20px; }
+.rf-token-table table { width: 100%; border-collapse: collapse; text-align: left; font-size: .85rem; }
+.rf-token-table th, .rf-token-table td { padding: 14px 12px; border-bottom: 1px solid var(--line); font-weight: 400; white-space: nowrap; }
+.rf-token-table th { color: var(--muted); background: #f6f7ef; }
+.rf-token-table a { display: inline-flex; align-items: center; gap: 5px; text-decoration: underline; text-underline-offset: 4px; }
+.rf-token-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 870px) {
+  .rf-token-heading { align-items: flex-start; flex-direction: column; }
+  .rf-token-details { gap: 24px; }
+  .rf-token-metrics > div { padding: 18px; }
+}
+@media (max-width: 680px) {
+  .rf-token-metrics { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .rf-token-metrics > div:first-child { grid-column: 1 / -1; }
+  .rf-token-details { grid-template-columns: 1fr; margin-top: 28px; padding-top: 28px; }
+  .rf-token-permissions { padding: 20px; }
+  .rf-token-activity { margin-top: 28px; padding-top: 28px; }
+  .rf-token-content { padding-top: 28px; }
+}

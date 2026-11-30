@@ -2,7 +2,35 @@
 
 <img src="apps/banking/public/ravfia-mark.png" alt="Ravfia telescope logo" width="96">
 
-A Rust and Anchor lending program for **Solana devnet**. Fund a fixed-term SOL loan, repay it in pieces, and watch the balance hit zero. 🎯
+A wallet and loan workspace for **Solana Devnet**, with a read-only view of **RVCN and RFCN on mainnet**. Explore your account, follow a loan, and understand the controls behind each token. 🎯
+
+<details>
+<summary>🌐 Run the portal</summary>
+
+Use Node.js 22.12 or later from the repository root.
+
+```sh
+cd apps/banking
+npm ci
+npm run typecheck
+npm test
+npm run build
+npm run dev
+```
+
+The development server prints its local URL. Cloud users need a configured HTTP preview to open it from their browser. The app includes a landing page, Devnet wallet, loan lookup, mainnet token references, and guides at `/developers`.
+
+Serve a completed build with the application server.
+
+```sh
+HOST=0.0.0.0 PORT=3000 npm start
+```
+
+The `/health` endpoint reports process liveness. Live readings require Solana RPC connectivity. On a managed Cloud machine with Node.js 24, set `NODE_USE_ENV_PROXY=1` when starting the server to use the configured network proxy.
+
+The wallet discovers compatible browser wallets through Wallet Standard. Transfer review requires a successful Devnet simulation, and signing stays with the selected wallet. Mainnet token pages read the configured mint addresses independently.
+
+</details>
 
 <details>
 <summary>💸 How loans work</summary>
@@ -24,10 +52,12 @@ Use Rust, Anchor 1.2.2, and the Solana SBF tools.
 cargo check --workspace --locked
 cargo test --workspace --locked
 bash -n scripts/deploy-devnet.sh
-anchor build --program-name ravf_lending --arch v2 --ignore-keys --provider.cluster devnet
+cargo build-sbf --manifest-path programs/ravf-lending/Cargo.toml --arch v2 -- --locked
+mkdir -p target/idl target/types
+anchor idl build -p ravf_lending -o target/idl/ravf_lending.json -t target/types/ravf_lending.ts -- --locked
 ```
 
-Find the program in `target/deploy/ravf_lending.so` and the IDL in `target/idl/ravf_lending.json`.
+Find the program in `target/deploy/ravf_lending.so` and the IDL in `target/idl/ravf_lending.json`. Building directly with the SBF tools preserves the configured program address; deployment requires the matching program signer for a first deployment or the current upgrade authority for an upgrade.
 
 </details>
 

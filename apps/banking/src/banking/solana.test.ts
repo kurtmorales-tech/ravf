@@ -6,7 +6,7 @@ import {
   setTransactionMessageLifetimeUsingBlockhash, signTransaction,
 } from '@solana/kit'
 import { Effect } from 'effect'
-import { decodeTransfer, formatSol, verifySignedTransaction } from './solana.ts'
+import { devnetGenesisHash, decodeTransfer, formatSol, verifySignedTransaction } from './solana.ts'
 
 const payer = address('11111111111111111111111111111111')
 const recipient = address('SysvarRent111111111111111111111111111111111')
@@ -63,6 +63,12 @@ test('devnet workflow prepares, broadcasts, and confirms the same transaction', 
     calls.push(method)
     let result: unknown
     switch (method) {
+      case 'getGenesisHash':
+        result = devnetGenesisHash
+        break
+      case 'getBalance':
+        result = { context: { slot: 1 }, value: 1_000_000_000 }
+        break
       case 'getLatestBlockhash':
         result = { context: { slot: 1 }, value: { blockhash: payer, lastValidBlockHeight: 200 } }
         break
@@ -79,6 +85,7 @@ test('devnet workflow prepares, broadcasts, and confirms the same transaction', 
         break
       case 'getSignatureStatuses':
         assert.deepEqual(params[0], [expectedSignature])
+        assert.equal(params[1].searchTransactionHistory, true)
         result = { context: { slot: 1 }, value: [{ slot: 1, confirmationStatus: 'confirmed', err: null }] }
         break
       default:
@@ -93,7 +100,7 @@ test('devnet workflow prepares, broadcasts, and confirms the same transaction', 
   rejectSimulation = true
   const rejected = await bankingRuntime.runPromise(Effect.result(prepareTransfer(input, signer.address)))
   assert.equal(rejected._tag, 'Failure')
-  assert.deepEqual(calls, ['getLatestBlockhash', 'getFeeForMessage', 'simulateTransaction'])
+  assert.deepEqual(calls, ['getGenesisHash', 'getLatestBlockhash', 'getFeeForMessage', 'getBalance', 'simulateTransaction'])
 
   rejectSimulation = false
   calls.length = 0
@@ -107,7 +114,7 @@ test('devnet workflow prepares, broadcasts, and confirms the same transaction', 
   expectedSignature = verified.signature
   assert.equal(await bankingRuntime.runPromise(broadcastTransfer(verified.wire)), expectedSignature)
   assert.equal(await bankingRuntime.runPromise(watchTransfer(verified.signature)), 'confirmed')
-  assert.deepEqual(calls, ['getLatestBlockhash', 'getFeeForMessage', 'simulateTransaction', 'sendTransaction', 'getSignatureStatuses'])
+  assert.deepEqual(calls, ['getGenesisHash', 'getLatestBlockhash', 'getFeeForMessage', 'getBalance', 'simulateTransaction', 'getGenesisHash', 'sendTransaction', 'getGenesisHash', 'getSignatureStatuses'])
 })
 
 test('loan lookup reads only RavF loan accounts and preserves exact lamports', async (context) => {
@@ -124,6 +131,7 @@ test('loan lookup reads only RavF loan accounts and preserves exact lamports', a
   context.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     assert.equal(String(input), 'https://api.devnet.solana.com')
     const { id, method, params } = JSON.parse(String(init?.body))
+    if (method === 'getGenesisHash') return Response.json({ jsonrpc: '2.0', id, result: devnetGenesisHash })
     assert.equal(method, 'getAccountInfo')
     assert.equal(params[0], recipient)
     const value = exists ? { data: [data.toString('base64'), 'base64'], owner, executable: false, lamports: 1000, rentEpoch: 0 } : null
@@ -144,4 +152,88 @@ test('loan lookup reads only RavF loan accounts and preserves exact lamports', a
   assert.equal(await lookup(), null)
   exists = false
   assert.equal(await lookup(), null)
+})
+
+test('wrong genesis blocks reads and transfer preparation before account access', async (context) => {
+  const { bankingRuntime, prepareTransfer, readAccount, readLoan } = await import('./solana.ts')
+  const calls: string[] = []
+  context.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const { id, method } = JSON.parse(String(init?.body))
+    calls.push(method)
+    return Response.json({ jsonrpc: '2.0', id, result: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp' })
+  })
+  for (const effect of [readAccount(payer).pipe(Effect.asVoid), readLoan(recipient).pipe(Effect.asVoid), prepareTransfer({ recipient, amount: '1' }, payer).pipe(Effect.asVoid)]) {
+    const outcome = await bankingRuntime.runPromise(Effect.result(effect))
+    assert.equal(outcome._tag, 'Failure')
+    if (outcome._tag === 'Failure') assert.match(outcome.failure.message, /not Solana Devnet/)
+  }
+  assert.deepEqual(calls, ['getGenesisHash', 'getGenesisHash', 'getGenesisHash'])
+})
+
+test('balance preflight includes the network fee and rejects before simulation', async (context) => {
+  const signer = await generateKeyPairSigner()
+  const { bankingRuntime, prepareTransfer } = await import('./solana.ts')
+  const calls: string[] = []
+  context.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const { id, method } = JSON.parse(String(init?.body))
+    calls.push(method)
+    const results: Record<string, unknown> = {
+      getGenesisHash: devnetGenesisHash,
+      getLatestBlockhash: { context: { slot: 1 }, value: { blockhash: payer, lastValidBlockHeight: 200 } },
+      getFeeForMessage: { context: { slot: 1 }, value: 5000 },
+      getBalance: { context: { slot: 1 }, value: 1_000_000_000 },
+    }
+    assert.ok(method in results)
+    return Response.json({ jsonrpc: '2.0', id, result: results[method] })
+  })
+  const outcome = await bankingRuntime.runPromise(Effect.result(prepareTransfer({ recipient, amount: '1' }, signer.address)))
+  assert.equal(outcome._tag, 'Failure')
+  if (outcome._tag === 'Failure') assert.match(outcome.failure.message, /both the transfer and the network fee/)
+  assert.deepEqual(calls, ['getGenesisHash', 'getLatestBlockhash', 'getFeeForMessage', 'getBalance'])
+})
+
+test('activity outage preserves the actual balance and exposes the activity error', async (context) => {
+  const { bankingRuntime, readAccount } = await import('./solana.ts')
+  context.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const { id, method } = JSON.parse(String(init?.body))
+    if (method === 'getSignaturesForAddress') return Response.json({ jsonrpc: '2.0', id, error: { code: -32000, message: 'Unavailable' } })
+    const result = method === 'getGenesisHash' ? devnetGenesisHash : { context: { slot: 123 }, value: 42_000_000_001 }
+    return Response.json({ jsonrpc: '2.0', id, result })
+  })
+  const snapshot = await bankingRuntime.runPromise(readAccount(payer))
+  assert.equal(snapshot.balance, 42_000_000_001n)
+  assert.equal(snapshot.slot, 123n)
+  assert.equal(snapshot.activityError, 'Could not load your devnet activity.')
+  assert.deepEqual(snapshot.activity, [])
+})
+
+test('an expired blockhash prevents approval and a valid boundary remains usable', async (context) => {
+  const { bankingRuntime, checkTransferLifetime } = await import('./solana.ts')
+  let height = 200
+  context.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const { id, method } = JSON.parse(String(init?.body))
+    assert.ok(['getGenesisHash', 'getBlockHeight'].includes(method))
+    return Response.json({ jsonrpc: '2.0', id, result: method === 'getGenesisHash' ? devnetGenesisHash : height })
+  })
+  const prepared = { lifetime: { lastValidBlockHeight: 200n } } as Parameters<typeof checkTransferLifetime>[0]
+  assert.equal((await bankingRuntime.runPromise(Effect.result(checkTransferLifetime(prepared))))._tag, 'Success')
+  height = 201
+  const expired = await bankingRuntime.runPromise(Effect.result(checkTransferLifetime(prepared)))
+  assert.equal(expired._tag, 'Failure')
+  if (expired._tag === 'Failure') assert.match(expired.failure.message, /review has expired/)
+})
+
+test('loan decoder rejects malformed lengths and impossible repayment fields', async () => {
+  const { decodeLoan } = await import('./solana.ts')
+  const data = Buffer.alloc(153)
+  data.set([20, 195, 70, 117, 165, 227, 182, 1])
+  data.writeBigUInt64LE(10n, 112)
+  data.writeBigUInt64LE(11n, 120)
+  data.writeBigUInt64LE(12n, 136)
+  assert.equal(decodeLoan(data), null)
+  data.writeBigUInt64LE(0n, 136)
+  assert.ok(decodeLoan(data))
+  assert.equal(decodeLoan(data.subarray(0, 152)), null)
+  data.writeBigUInt64LE(9n, 120)
+  assert.equal(decodeLoan(data), null)
 })
