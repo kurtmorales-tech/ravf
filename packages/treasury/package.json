@@ -1,0 +1,24 @@
+{
+  "name": "@ravf/treasury",
+  "version": "0.1.0",
+  "description": "Typed Ravfia treasury provider contracts and an audited Effect adapter base",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22.12.0" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kurtmorales-tech/ravf.git",
+    "directory": "packages/treasury"
+  },
+  "publishConfig": { "access": "public", "registry": "https://registry.npmjs.org/" },
+  "files": ["dist/", "README.md"],
+  "exports": {
+    ".": { "types": "./dist/contracts.d.ts", "import": "./dist/contracts.js" },
+    "./server": { "types": "./dist/abstract-provider.server.d.ts", "import": "./dist/abstract-provider.server.js" }
+  },
+  "peerDependencies": { "effect": "^4.1.0" },
+  "scripts": {
+    "build": "node ../../apps/banking/node_modules/typescript/bin/tsc -p tsconfig.build.json",
+    "prepack": "npm run build && node --input-type=module -e \"import { copyFileSync } from 'node:fs'; copyFileSync('../../LICENSE', 'dist/LICENSE')\""
+  }
+}

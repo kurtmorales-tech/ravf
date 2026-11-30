@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "rootDir": "../../apps/banking/src/treasury",
+    "outDir": "dist",
+    "declaration": true,
+    "rewriteRelativeImportExtensions": true,
+    "verbatimModuleSyntax": true,
+    "strict": true,
+    "skipLibCheck": true
+  },
+  "files": [
+    "../../apps/banking/src/treasury/contracts.ts",
+    "../../apps/banking/src/treasury/abstract-provider.server.ts"
+  ]
+}

@@ -9,6 +9,7 @@
     "dev": "vite --host 127.0.0.1 --port 3000",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
+    "start": "srvx serve ./dist/server/server.js --static=../client --host=0.0.0.0",
     "typecheck": "tsc --noEmit",
     "test": "node --test --test-isolation=none src/banking/solana.test.ts src/treasury/treasury.test.ts"
   },
@@ -20,6 +21,7 @@
     "lucide-react": "0.546.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "srvx": "1.0.8",
     "@solana/kit": "8.6.0",
     "@solana-program/system": "0.16.0"
   },
