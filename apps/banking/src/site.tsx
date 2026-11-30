@@ -7,9 +7,10 @@ import styles from './home.css?url'
 export const siteStyle = { rel: 'stylesheet', href: styles }
 
 const pages = [
-  { to: '/lending', label: 'Loan lookup' },
   { to: '/solana', label: 'Wallet' },
-  { to: '/developers', label: 'Developers' },
+  { to: '/tokens', label: 'RVCN & RFCN' },
+  { to: '/lending', label: 'Loans' },
+  { to: '/developers', label: 'Documentation' },
 ] as const
 
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
@@ -44,7 +45,7 @@ export function Site({ children }: { children: ReactNode }) {
       <div className="rf-wrap">
         <Brand className="rf-brand" />
         <nav aria-label="Footer navigation"><Navigation /></nav>
-        <p>Solana Devnet</p>
+        <p>Wallet & loans: Devnet · Token checks: Mainnet</p>
       </div>
     </footer>
   </div>

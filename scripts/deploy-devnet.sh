@@ -22,7 +22,7 @@ export NO_DNA=1
 repo_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 artifact=$repo_dir/target/deploy/ravf_lending.so
 [[ -f $artifact && -s $artifact ]] ||
-  fail 'Build first with cargo build-sbf --manifest-path programs/ravf-lending/Cargo.toml --arch v2 --tools-version v1.57.'
+  fail 'Build first with cargo build-sbf --manifest-path programs/ravf-lending/Cargo.toml --arch v2 --tools-version v1.57 -- --locked.'
 command -v anchor >/dev/null || fail 'Anchor CLI 1.2.2 is required.'
 command -v solana-keygen >/dev/null || fail 'solana-keygen is required.'
 

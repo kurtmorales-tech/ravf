@@ -1,3 +1,4 @@
+import { isAddress } from '@solana/kit'
 import { chain } from './solana.ts'
 
 export interface WalletAccount {
@@ -43,10 +44,12 @@ export function discoverWallets(onChange: (wallets: Wallet[]) => void) {
   const registration: Registration = Object.freeze({
     register(...wallets: Wallet[]) {
       const compatible = wallets.filter(wallet =>
-        wallet.chains.includes(chain) &&
-        wallet.features['standard:connect'] &&
-        wallet.features['standard:events'] &&
-        wallet.features['solana:signTransaction']?.supportedTransactionVersions.includes(0),
+        Array.isArray(wallet?.chains) && wallet.chains.includes(chain) &&
+        typeof wallet.features?.['standard:connect']?.connect === 'function' &&
+        typeof wallet.features?.['standard:events']?.on === 'function' &&
+        typeof wallet.features?.['solana:signTransaction']?.signTransaction === 'function' &&
+        Array.isArray(wallet.features['solana:signTransaction'].supportedTransactionVersions) &&
+        wallet.features['solana:signTransaction'].supportedTransactionVersions.includes(0),
       )
       compatible.forEach(wallet => known.add(wallet))
       onChange([...known])
@@ -67,6 +70,7 @@ export function discoverWallets(onChange: (wallets: Wallet[]) => void) {
 
 export function compatibleAccounts(accounts: readonly WalletAccount[]) {
   return accounts.filter(account =>
-    account.chains.includes(chain) && account.features.includes('solana:signTransaction'),
+    isAddress(account?.address) && Array.isArray(account.chains) && account.chains.includes(chain) &&
+    Array.isArray(account.features) && account.features.includes('solana:signTransaction'),
   )
 }

@@ -1,13 +1,13 @@
 import { Link } from '@tanstack/react-router'
 import { Brand } from '../site'
-import { address, getTransactionEncoder, isAddress } from '@solana/kit'
+import { address, getTransactionEncoder, isAddress, isSignature, signature } from '@solana/kit'
 import { Effect } from 'effect'
 import { Activity as ActivityIcon, ArrowDownUp, ArrowUpRight, Eye, EyeOff, FileCode, Layers, LayoutDashboard, Menu, RefreshCw, Wallet as WalletIcon, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 
 import {
-  bankingRuntime, broadcastTransfer, chain, explorerUrl, formatSol, prepareTransfer,
+  bankingRuntime, broadcastTransfer, chain, checkTransferLifetime, explorerUrl, formatSol, prepareTransfer,
   readAccount, readHistory, verifySignedTransaction, watchTransfer,
 } from './solana.ts'
 import type { AccountSnapshot, PreparedTransfer } from './solana.ts'
@@ -32,6 +32,7 @@ export function Dashboard() {
   const [accounts, setAccounts] = useState<readonly WalletAccount[]>([])
   const [selected, setSelected] = useState('')
   const [connecting, setConnecting] = useState(false)
+  const connectingLock = useRef(false)
   const [connectionError, setConnectionError] = useState('')
   const active = useRef<Connection | undefined>(undefined)
   const observedAccounts = useRef<readonly WalletAccount[]>([])
@@ -43,8 +44,7 @@ export function Dashboard() {
   useEffect(() => {
     if (!wallet) return
     return wallet.features['standard:events'].on('change', change => {
-      if (!change.accounts) return
-      const next = compatibleAccounts(change.accounts)
+      const next = wallet.chains.includes(chain) ? compatibleAccounts(change.accounts ?? wallet.accounts) : []
       observedAccounts.current = next
       active.current = undefined
       setAccounts(next)
@@ -63,14 +63,15 @@ export function Dashboard() {
 
   async function connect(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (connecting) return
+    if (connectingLock.current) return
     const next = wallets[walletChoiceIndex]
     if (!next) return
+    connectingLock.current = true
     setConnecting(true)
     setConnectionError('')
     try {
       const result = await next.features['standard:connect'].connect()
-      const available = compatibleAccounts(result.accounts)
+      const available = next.chains.includes(chain) ? compatibleAccounts(result.accounts) : []
       if (available.length === 0) {
         setConnectionError('Switch your wallet to a Solana Devnet account, then try again.')
         return
@@ -82,6 +83,7 @@ export function Dashboard() {
     } catch {
       setConnectionError('Could not connect. Unlock your wallet and approve the connection to try again.')
     } finally {
+      connectingLock.current = false
       setConnecting(false)
     }
   }
@@ -111,12 +113,26 @@ export function Dashboard() {
   useEffect(() => {
     if (!payer) return
     const request = new AbortController()
-    void bankingRuntime.runPromise(readAccount(payer), { signal: request.signal }).then(
-      snapshot => { if (!request.signal.aborted) setLoad({ address: payer, snapshot }) },
+    void bankingRuntime.runPromise(Effect.match(readAccount(payer), {
+      onSuccess: snapshot => ({ address: payer, snapshot }),
+      onFailure: error => ({ address: payer, error: error.message }),
+    }), { signal: request.signal }).then(
+      result => { if (!request.signal.aborted) setLoad(result) },
       () => { if (!request.signal.aborted) setLoad({ address: payer, error: 'Account data is unavailable.' }) },
     )
     return () => request.abort()
   }, [payer, revision])
+
+  useEffect(() => {
+    if (!payer) return
+    const interval = window.setInterval(() => setRevision(value => value + 1), 30_000)
+    return () => window.clearInterval(interval)
+  }, [payer])
+
+  useEffect(() => {
+    setHistory(undefined)
+    setHistoryCursors([undefined])
+  }, [payer])
 
   const historyCursor = historyCursors.at(-1)
   useEffect(() => {
@@ -179,7 +195,8 @@ export function Dashboard() {
               onClick={() => navigate(id)}>{name}</a>
           ))}
           <Link to="/lending">Loan lookup</Link>
-          <Link to="/developers">Developers</Link>
+          <Link to="/tokens">RVCN &amp; RFCN</Link>
+          <Link to="/developers">Documentation</Link>
         </nav>
         <button className="wallet-trigger" type="button" onClick={focusWallet}>
           <WalletIcon aria-hidden="true" /> <span>{wallet ? 'Wallet accounts' : 'Wallet setup'}</span>
@@ -195,7 +212,8 @@ export function Dashboard() {
                 onClick={() => navigate(id)}><Icon aria-hidden="true" />{name}</a>
             ))}
             <Link to="/lending"><Layers aria-hidden="true" />Loan lookup</Link>
-            <Link to="/developers"><FileCode aria-hidden="true" />Developers</Link>
+            <Link to="/tokens"><Layers aria-hidden="true" />RVCN &amp; RFCN</Link>
+            <Link to="/developers"><FileCode aria-hidden="true" />Documentation</Link>
           </div>
         </nav>
       </aside>
@@ -217,7 +235,7 @@ export function Dashboard() {
                 )}
               </div>
               <strong className="balance-display">{current?.snapshot?.balance !== undefined ? (showBalance ? formatSol(current.snapshot.balance) : '••••') : '—'} <small>SOL</small></strong>
-              <p className="balance-caption" role={current?.snapshot?.balanceError ? 'alert' : undefined}>{current?.snapshot?.balanceError ?? (connection ? 'Balance for the selected account' : 'Connect a wallet to check your balance.')}</p>
+              <p className="balance-caption" role={current?.error || current?.snapshot?.balanceError ? 'alert' : undefined}>{current?.snapshot?.balanceError ?? current?.error ?? (current?.snapshot?.balance !== undefined ? `Updated ${new Date(current.snapshot.observedAt).toLocaleTimeString()} · confirmed slot ${current.snapshot.slot}` : connection ? 'Loading the selected account…' : 'Connect a wallet to check your balance.')}</p>
             </div>
           </section>
           <section className="panel quick-panel" aria-labelledby="quick-title">
@@ -285,7 +303,7 @@ export function Dashboard() {
                 <option value="desc">Newest first</option><option value="asc">Oldest first</option>
               </select>
             </div>}
-            {currentHistory?.error && <p className="history-notice" role="status">{currentHistory.error} Showing recent transactions for this address only.</p>}
+            {currentHistory?.error && <p className="history-notice" role="status">{currentHistory.error} Recent activity for this address appears below when available.</p>}
             <Activity connected={Boolean(connection)}
               activity={currentHistory?.page?.data ?? current?.snapshot?.activity}
               loaded={Boolean(currentHistory?.page || current?.snapshot)}
@@ -309,7 +327,7 @@ export function Dashboard() {
         <button className="icon-button dialog-close" type="button" aria-label="Close transfer"
           onClick={() => transferDialog.current?.close()}><X /></button>
         <TransferPanel key={payer ?? 'disconnected'} connection={connection} getConnection={() => active.current}
-          canSign={candidate => observedAccounts.current.some(item => item.address === candidate.account.address)}
+          canSign={candidate => candidate.wallet.chains.includes(chain) && observedAccounts.current.some(item => item.address === candidate.account.address)}
           onConfirmed={refresh} />
       </dialog>
     </div>
@@ -349,6 +367,8 @@ function Activity({ connected, activity, loaded, error }: {
   )
 }
 
+type Receipt = { signature: string; status: 'unknown' | 'confirmed' | 'failed' }
+
 function TransferPanel({ connection, getConnection, canSign, onConfirmed }: {
   connection?: Connection
   getConnection: () => Connection | undefined
@@ -360,8 +380,31 @@ function TransferPanel({ connection, getConnection, canSign, onConfirmed }: {
   const [review, setReview] = useState<PreparedTransfer>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
-  const [receipt, setReceipt] = useState<{ signature: string; status: string }>()
+  const [receipt, setReceipt] = useState<Receipt>()
   const locked = useRef(false)
+  const receiptKey = connection ? `ravfia:devnet:receipt:${connection.account.address}` : undefined
+
+  useEffect(() => {
+    if (!receiptKey) return
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(receiptKey) ?? 'null')
+      if (saved && isSignature(saved.signature) && ['unknown', 'confirmed', 'failed'].includes(saved.status)) {
+        setReceipt(saved)
+      }
+    } catch { /* Storage may be unavailable. */ }
+  }, [receiptKey])
+
+  function saveReceipt(next: Receipt) {
+    setReceipt(next)
+    if (receiptKey) {
+      try { sessionStorage.setItem(receiptKey, JSON.stringify(next)) } catch { /* The visible receipt remains usable. */ }
+    }
+  }
+
+  function sameConnection(candidate: Connection) {
+    const active = getConnection()
+    return active?.wallet === candidate.wallet && active.account.address === candidate.account.address && canSign(candidate)
+  }
 
   async function prepare(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -373,6 +416,10 @@ function TransferPanel({ connection, getConnection, canSign, onConfirmed }: {
       const result = await bankingRuntime.runPromise(Effect.result(
         prepareTransfer({ recipient: recipient.trim(), amount: amount.trim() }, address(connection.account.address)),
       ))
+      if (!sameConnection(connection)) {
+        setError('The active wallet changed. Review the transfer again.')
+        return
+      }
       if (result._tag === 'Success') setReview(result.success)
       else setError(result.failure.message)
     } catch {
@@ -384,56 +431,79 @@ function TransferPanel({ connection, getConnection, canSign, onConfirmed }: {
   }
 
   async function approve() {
-    const current = getConnection()
-    if (!current || !review || !connection || current.wallet !== connection.wallet ||
-      current.account.address !== connection.account.address || locked.current) return
+    if (!connection || !review || !sameConnection(connection) || locked.current) return
     locked.current = true
-    setBusy('Waiting for wallet…')
+    setBusy('Checking the reviewed transfer…')
     setError('')
-    let signedBytes: Uint8Array | undefined
     try {
-      const [result] = await current.wallet.features['solana:signTransaction'].signTransaction({
-        account: current.account,
-        chain,
-        transaction: Uint8Array.from(getTransactionEncoder().encode(review.transaction)),
-      })
-      signedBytes = result?.signedTransaction
-      if (!signedBytes) setError('The wallet did not return a signed transaction.')
-    } catch {
-      setError('The wallet did not approve the transfer.')
-    }
-
-    try {
-      if (!signedBytes) return
-      const signed = await bankingRuntime.runPromise(Effect.result(
-        verifySignedTransaction(review.transaction, signedBytes, address(current.account.address)),
-      ))
-      if (signed._tag === 'Failure') {
-        setError(signed.failure.message)
+      const valid = await bankingRuntime.runPromise(Effect.result(checkTransferLifetime(review)))
+      if (valid._tag === 'Failure') {
+        setError(valid.failure.message)
+        setReview(undefined)
         return
       }
-      const latest = getConnection()
-      if (!canSign(current) || latest?.account.address !== current.account.address || latest.wallet !== current.wallet) {
+      if (!sameConnection(connection)) {
         setError('The active wallet changed. Review the transfer again.')
         setReview(undefined)
         return
       }
-      const { signature, wire } = signed.success
-      setReceipt({ signature, status: 'Checking devnet for confirmation…' })
+      setBusy('Waiting for wallet…')
+      const [result] = await connection.wallet.features['solana:signTransaction'].signTransaction({
+        account: connection.account, chain,
+        transaction: Uint8Array.from(getTransactionEncoder().encode(review.transaction)),
+      })
+      if (!result?.signedTransaction) {
+        setError('The wallet did not return a signed transaction.')
+        return
+      }
+      const verified = await bankingRuntime.runPromise(Effect.result(
+        verifySignedTransaction(review.transaction, result.signedTransaction, address(connection.account.address)),
+      ))
+      if (verified._tag === 'Failure') {
+        setError(verified.failure.message)
+        return
+      }
+      const stillValid = await bankingRuntime.runPromise(Effect.result(checkTransferLifetime(review)))
+      if (stillValid._tag === 'Failure') {
+        setError(stillValid.failure.message)
+        setReview(undefined)
+        return
+      }
+      if (!sameConnection(connection)) {
+        setError('The active wallet changed. Review the transfer again.')
+        setReview(undefined)
+        return
+      }
+      const { signature: transferSignature, wire } = verified.success
+      saveReceipt({ signature: transferSignature, status: 'unknown' })
       setReview(undefined)
-      setBusy('Confirming…')
+      setBusy('Confirming on Solana Devnet…')
+      // Save the known signature before the request so a lost response can be reconciled.
       await bankingRuntime.runPromise(Effect.result(broadcastTransfer(wire)))
-      const result = await bankingRuntime.runPromise(Effect.result(watchTransfer(signature)))
-      const status = result._tag === 'Failure' ? 'unknown' : result.success
-      setReceipt({ signature, status: {
-        confirmed: 'Confirmed on devnet',
-        failed: 'Devnet recorded the transaction as failed',
-        unknown: 'Confirmation unavailable. Check Solana Explorer before sending again.',
-      }[status] })
+      const outcome = await bankingRuntime.runPromise(Effect.result(watchTransfer(transferSignature)))
+      const status = outcome._tag === 'Failure' ? 'unknown' : outcome.success
+      saveReceipt({ signature: transferSignature, status })
       if (status === 'confirmed') onConfirmed()
     } catch {
-      setReceipt(previous => previous && { ...previous, status: 'Confirmation unavailable. Check Solana Explorer before sending again.' })
-      setError('Could not send the transfer.')
+      setError('The wallet or network could not finish this request. Check any transaction receipt below before trying again.')
+    } finally {
+      locked.current = false
+      setBusy('')
+    }
+  }
+
+  async function recheck() {
+    if (!receipt || locked.current) return
+    locked.current = true
+    setBusy('Checking confirmation…')
+    setError('')
+    try {
+      const outcome = await bankingRuntime.runPromise(Effect.result(watchTransfer(signature(receipt.signature))))
+      const status = outcome._tag === 'Failure' ? 'unknown' : outcome.success
+      saveReceipt({ signature: receipt.signature, status })
+      if (status === 'confirmed') onConfirmed()
+    } catch {
+      setError('Confirmation remains unavailable. Use the existing transaction link to check it.')
     } finally {
       locked.current = false
       setBusy('')
@@ -445,11 +515,19 @@ function TransferPanel({ connection, getConnection, canSign, onConfirmed }: {
       <h2 id="transfer-title">Send test SOL</h2>
       {receipt ? (
         <div className="receipt">
-          <p role="status">{receipt.status}</p>
+          <p role="status">{busy || {
+            confirmed: 'Confirmed on Solana Devnet',
+            failed: 'Solana Devnet recorded this transaction as failed',
+            unknown: 'Confirmation is pending or unavailable. Check this transaction before sending the payment again.',
+          }[receipt.status]}</p>
           <a href={explorerUrl(receipt.signature)} target="_blank" rel="noreferrer">
             View transaction in Solana Explorer <ArrowUpRight size={17} />
           </a>
-          <button className="primary" type="button" disabled={Boolean(busy)} onClick={() => {
+          {receipt.status === 'unknown' && <button className="primary" type="button" disabled={Boolean(busy)} onClick={() => void recheck()}>Check confirmation</button>}
+          <button className="primary" type="button" disabled={Boolean(busy) || receipt.status === 'unknown'} onClick={() => {
+            if (receiptKey) {
+              try { sessionStorage.removeItem(receiptKey) } catch { /* Storage may be disabled. */ }
+            }
             setReceipt(undefined)
             setError('')
             setRecipient('')
@@ -463,6 +541,7 @@ function TransferPanel({ connection, getConnection, canSign, onConfirmed }: {
             <dt>To</dt><dd className="full-address">{review.recipient}</dd>
             <dt>Amount</dt><dd>{formatSol(review.amount)} SOL</dd>
             <dt>Network fee</dt><dd>{formatSol(review.fee)} SOL</dd>
+            <dt>Total</dt><dd>{formatSol(review.amount + review.fee)} SOL</dd>
           </dl>
           <button className="primary" type="button" disabled={Boolean(busy)} onClick={() => void approve()}>{busy || 'Open wallet to approve and send'}</button>
           <button className="text-button" type="button" disabled={Boolean(busy)} onClick={() => {
