@@ -1,8 +1,31 @@
-# Ravfia
+<div align="center">
+  <img src="apps/banking/public/ravfia-mark.png" alt="Ravfia telescope logo" width="96">
+  <h1>Ravfia</h1>
+  <p>Fund a fixed-term SOL loan, repay it in pieces, and watch the balance hit zero. 🎯</p>
+  <a href="programs/ravf-lending/Cargo.toml"><img alt="Stack: Rust and Anchor" src="https://img.shields.io/badge/stack-Rust%20%2B%20Anchor-414532"></a>
+  <a href="Cargo.toml"><img alt="Rust workspace version: 0.1.0" src="https://img.shields.io/badge/workspace-0.1.0-414532"></a>
+  <a href="Anchor.toml"><img alt="Network: Solana Devnet" src="https://img.shields.io/badge/network-Solana%20Devnet-414532"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-414532"></a>
+</div>
 
-<img src="apps/banking/public/ravfia-mark.png" alt="Ravfia telescope logo" width="96">
+[Accessibility statement](ACCESSIBILITY.md) · [Contributing guide](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
-A Rust and Anchor lending program for **Solana devnet**. Fund a fixed-term SOL loan, repay it in pieces, and watch the balance hit zero. 🎯
+## Try Ravfia locally
+
+Use Node.js 22.12 or later. From the repository root:
+
+```sh
+npm --prefix apps/banking ci
+npm --prefix apps/banking run dev
+```
+
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000). Use **Loan lookup** with a Ravfia Devnet loan address; no wallet is needed to read it. Use **Wallet** to inspect an account or send test SOL. This is a Devnet project, not a mainnet lending service.
+
+## Explore the code
+
+- [Rust and Anchor lending program](programs/ravf-lending/src/lib.rs): market authority, loan funding, and partial repayment.
+- [Banking web app](apps/banking): loan lookup, a Devnet wallet, and developer tools.
+- [Treasury provider contracts](docs/treasury-provider-contracts.md): Bank, Card, Solana, and Liquidity Bridge interfaces. Simulators, a ledger, and live treasury integrations are not wired up.
 
 <details>
 <summary>💸 How loans work</summary>
