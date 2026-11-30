@@ -12,7 +12,8 @@ import { Context, Data, Effect, Layer, ManagedRuntime, Schema } from 'effect'
 export const chain = 'solana:devnet'
 export const devnetGenesisHash = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1'
 export const programAddress = address('Etg6wfcQjXqKaKARiWQwbNfx3DjZBPcrbyrSmwnfJ3wD')
-const rpcUrl = devnet('https://api.devnet.solana.com')
+// Only use a public, browser-safe URL here. Vite exposes this value to clients.
+const rpcUrl = devnet(import.meta.env?.VITE_SOLANA_RPC_URL || 'https://api.devnet.solana.com')
 export const explorerUrl = (signature: string) =>
   `https://explorer.solana.com/tx/${encodeURIComponent(signature)}?cluster=devnet`
 
@@ -69,16 +70,31 @@ export const readAccount = (payer: Address) => Effect.gen(function* () {
   yield* verifyDevnet
   const [balance, activityResult] = yield* Effect.all([
     rpcEffect('Could not load your devnet balance.', abortSignal =>
-      rpc.getBalance(payer, { commitment: 'confirmed' }).send({ abortSignal })),
+      rpc.getBalance(payer, { commitment: 'confirmed' }).send({ abortSignal })).pipe(Effect.result),
     rpcEffect('Could not load your devnet activity.', abortSignal =>
       rpc.getSignaturesForAddress(payer, { commitment: 'confirmed', limit: 12 }).send({ abortSignal })).pipe(Effect.result),
   ], { concurrency: 'unbounded' })
   return {
-    balance: balance.value, slot: balance.context.slot, observedAt: Date.now(),
-    activity: activityResult._tag === 'Success' ? activityResult.success : [],
+    balance: balance._tag === 'Success' ? balance.success.value : undefined,
+    slot: balance._tag === 'Success' ? balance.success.context.slot : undefined,
+    observedAt: Date.now(),
+    activity: activityResult._tag === 'Success' ? activityResult.success : undefined,
+    balanceError: balance._tag === 'Failure' ? balance.failure.message : undefined,
     activityError: activityResult._tag === 'Failure' ? activityResult.failure.message : undefined,
   }
 })
+
+export const readHistory = (payer: Address, sortOrder: 'asc' | 'desc', paginationToken?: string) =>
+  Effect.gen(function* () {
+    const rpc = yield* SolanaRpc
+    yield* verifyDevnet
+    return yield* rpcEffect('Complete history is unavailable from this Devnet RPC provider.', abortSignal =>
+      rpc.getTransactionsForAddress(payer, {
+        commitment: 'confirmed', filters: { tokenAccounts: 'all' }, limit: 20,
+        sortOrder, transactionDetails: 'signatures',
+        ...(paginationToken ? { paginationToken } : {}),
+      }).send({ abortSignal }))
+  })
 
 // Anchor Loan discriminator and serialized fields, as defined by the RavF IDL.
 const loanDiscriminator = [20, 195, 70, 117, 165, 227, 182, 1]

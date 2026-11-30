@@ -8,7 +8,7 @@ import type { FormEvent } from 'react'
 
 import {
   bankingRuntime, broadcastTransfer, chain, checkTransferLifetime, explorerUrl, formatSol, prepareTransfer,
-  readAccount, verifySignedTransaction, watchTransfer,
+  readAccount, readHistory, verifySignedTransaction, watchTransfer,
 } from './solana.ts'
 import type { AccountSnapshot, PreparedTransfer } from './solana.ts'
 import { compatibleAccounts, discoverWallets } from './wallet.ts'
@@ -93,6 +93,8 @@ export function Dashboard() {
     observedAccounts.current = []
     setWallet(undefined)
     setLoad(undefined)
+    setHistory(undefined)
+    setHistoryCursors([undefined])
     setShowBalance(true)
     setWalletChoice(undefined)
     setAccounts([])
@@ -101,6 +103,13 @@ export function Dashboard() {
 
   const [revision, setRevision] = useState(0)
   const [load, setLoad] = useState<{ address: string; snapshot?: AccountSnapshot; error?: string }>()
+  const [historySort, setHistorySort] = useState<'asc' | 'desc'>('desc')
+  const [historyCursors, setHistoryCursors] = useState<(string | undefined)[]>([undefined])
+  const [history, setHistory] = useState<{
+    address: string
+    page?: Effect.Success<ReturnType<typeof readHistory>>
+    error?: string
+  }>()
   useEffect(() => {
     if (!payer) return
     const request = new AbortController()
@@ -120,10 +129,40 @@ export function Dashboard() {
     return () => window.clearInterval(interval)
   }, [payer])
 
+  useEffect(() => {
+    setHistory(undefined)
+    setHistoryCursors([undefined])
+  }, [payer])
+
+  const historyCursor = historyCursors.at(-1)
+  useEffect(() => {
+    if (!payer) return
+    const request = new AbortController()
+    void bankingRuntime.runPromise(Effect.result(readHistory(payer, historySort, historyCursor)),
+      { signal: request.signal }).then(
+      result => {
+        if (request.signal.aborted) return
+        setHistory(result._tag === 'Success'
+          ? { address: payer, page: result.success }
+          : { address: payer, error: result.failure.message })
+      },
+      () => { if (!request.signal.aborted) setHistory({ address: payer, error: 'Complete history is unavailable.' }) },
+    )
+    return () => request.abort()
+  }, [payer, historySort, historyCursor, revision])
+
   const current = payer && load?.address === payer ? load : undefined
+  const currentHistory = payer && history?.address === payer ? history : undefined
   const refresh = () => {
     setLoad(undefined)
+    setHistory(undefined)
     setRevision(value => value + 1)
+  }
+
+  const changeHistorySort = (sort: 'asc' | 'desc') => {
+    setHistory(undefined)
+    setHistoryCursors([undefined])
+    setHistorySort(sort)
   }
 
   function navigate(next: string) {
@@ -190,13 +229,13 @@ export function Dashboard() {
             <div>
               <div className="balance-label">
                 <h2 id="balance-title">Account balance</h2>
-                {current?.snapshot && (
+                {current?.snapshot?.balance !== undefined && (
                   <button className="icon-button" type="button" aria-label={showBalance ? 'Hide balance' : 'Show balance'}
                     onClick={() => setShowBalance(show => !show)}>{showBalance ? <Eye /> : <EyeOff />}</button>
                 )}
               </div>
-              <strong className="balance-display">{current?.snapshot ? (showBalance ? formatSol(current.snapshot.balance) : '••••') : '—'} <small>SOL</small></strong>
-              <p className="balance-caption">{current?.snapshot ? `Updated ${new Date(current.snapshot.observedAt).toLocaleTimeString()} · confirmed slot ${current.snapshot.slot}` : current?.error ? 'Balance unavailable. Refresh to try again.' : connection ? 'Loading the selected account…' : 'Connect a wallet to check your balance.'}</p>
+              <strong className="balance-display">{current?.snapshot?.balance !== undefined ? (showBalance ? formatSol(current.snapshot.balance) : '••••') : '—'} <small>SOL</small></strong>
+              <p className="balance-caption" role={current?.error || current?.snapshot?.balanceError ? 'alert' : undefined}>{current?.snapshot?.balanceError ?? current?.error ?? (current?.snapshot?.balance !== undefined ? `Updated ${new Date(current.snapshot.observedAt).toLocaleTimeString()} · confirmed slot ${current.snapshot.slot}` : connection ? 'Loading the selected account…' : 'Connect a wallet to check your balance.')}</p>
             </div>
           </section>
           <section className="panel quick-panel" aria-labelledby="quick-title">
@@ -252,13 +291,33 @@ export function Dashboard() {
 
         <section className="section" id="activity" aria-labelledby="activity-title">
           <div className="section-head">
-            <h2 id="activity-title">Recent transactions</h2>
+            <h2 id="activity-title">{currentHistory?.page ? 'Wallet history' : 'Recent transactions'}</h2>
             <button className="text-button" type="button" onClick={refresh} disabled={!connection || !current}>
               <RefreshCw size={16} aria-hidden="true" /> {connection && !current ? 'Loading…' : 'Refresh transactions'}
             </button>
           </div>
           <div className="panel activity-panel">
-            <Activity connected={Boolean(connection)} snapshot={current?.snapshot} error={current?.error} />
+            {currentHistory?.page && <div className="history-controls" aria-label="History controls">
+              <label htmlFor="history-sort">Sort by time</label>
+              <select id="history-sort" value={historySort} onChange={event => changeHistorySort(event.target.value as 'asc' | 'desc')}>
+                <option value="desc">Newest first</option><option value="asc">Oldest first</option>
+              </select>
+            </div>}
+            {currentHistory?.error && <p className="history-notice" role="status">{currentHistory.error} Recent activity for this address appears below when available.</p>}
+            <Activity connected={Boolean(connection)}
+              activity={currentHistory?.page?.data ?? current?.snapshot?.activity}
+              loaded={Boolean(currentHistory?.page || current?.snapshot)}
+              error={currentHistory?.page ? undefined : current?.error ?? current?.snapshot?.activityError} />
+            {currentHistory?.page && <div className="history-controls history-pages">
+              <button className="text-button" type="button" disabled={historyCursors.length === 1} onClick={() => {
+                setHistory(undefined)
+                setHistoryCursors(cursors => cursors.slice(0, -1))
+              }}>{historySort === 'desc' ? 'Newer page' : 'Older page'}</button>
+              <button className="text-button" type="button" disabled={!currentHistory.page?.paginationToken} onClick={() => {
+                setHistory(undefined)
+                setHistoryCursors(cursors => [...cursors, currentHistory.page!.paginationToken!])
+              }}>{historySort === 'desc' ? 'Older page' : 'Newer page'}</button>
+            </div>}
           </div>
         </section>
 
@@ -278,12 +337,16 @@ export function Dashboard() {
 const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' })
 const shorten = (value: string) => `${value.slice(0, 10)}…${value.slice(-6)}`
 
-function Activity({ connected, snapshot, error }: { connected: boolean; snapshot?: AccountSnapshot; error?: string }) {
-  if (error || snapshot?.activityError) return <p className="empty error" role="alert">{error ?? snapshot?.activityError}</p>
-  if (!snapshot?.activity.length) {
+type ActivityRow = NonNullable<AccountSnapshot['activity']>[number]
+
+function Activity({ connected, activity, loaded, error }: {
+  connected: boolean; activity?: readonly ActivityRow[]; loaded: boolean; error?: string
+}) {
+  if (error) return <p className="empty error" role="alert">{error}</p>
+  if (!activity?.length) {
     return (
       <p className="empty" role="status">
-        {connected ? (snapshot ? 'No transactions for this account on devnet yet.' : 'Loading devnet activity…') :
+        {connected ? (loaded ? 'No transactions for this account on devnet yet.' : 'Loading devnet activity…') :
           'Connect a wallet to see its Solana Devnet transactions.'}
       </p>
     )
@@ -291,7 +354,7 @@ function Activity({ connected, snapshot, error }: { connected: boolean; snapshot
   return (
     <table className="activity">
       <thead><tr><th scope="col">Date (UTC)</th><th scope="col">Signature</th><th scope="col">Status</th></tr></thead>
-      <tbody>{snapshot.activity.map(item => (
+      <tbody>{activity.map(item => (
         <tr key={item.signature}>
           <td>{item.blockTime == null ? '—' : date.format(Number(item.blockTime) * 1000)}</td>
           <td><a href={explorerUrl(item.signature)} target="_blank" rel="noreferrer">

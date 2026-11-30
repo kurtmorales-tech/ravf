@@ -155,19 +155,19 @@ test('loan lookup reads only RavF loan accounts and preserves exact lamports', a
 })
 
 test('wrong genesis blocks reads and transfer preparation before account access', async (context) => {
-  const { bankingRuntime, prepareTransfer, readAccount, readLoan } = await import('./solana.ts')
+  const { bankingRuntime, prepareTransfer, readAccount, readLoan, readHistory } = await import('./solana.ts')
   const calls: string[] = []
   context.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
     const { id, method } = JSON.parse(String(init?.body))
     calls.push(method)
     return Response.json({ jsonrpc: '2.0', id, result: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp' })
   })
-  for (const effect of [readAccount(payer).pipe(Effect.asVoid), readLoan(recipient).pipe(Effect.asVoid), prepareTransfer({ recipient, amount: '1' }, payer).pipe(Effect.asVoid)]) {
+  for (const effect of [readAccount(payer).pipe(Effect.asVoid), readLoan(recipient).pipe(Effect.asVoid), readHistory(payer, 'desc').pipe(Effect.asVoid), prepareTransfer({ recipient, amount: '1' }, payer).pipe(Effect.asVoid)]) {
     const outcome = await bankingRuntime.runPromise(Effect.result(effect))
     assert.equal(outcome._tag, 'Failure')
     if (outcome._tag === 'Failure') assert.match(outcome.failure.message, /not Solana Devnet/)
   }
-  assert.deepEqual(calls, ['getGenesisHash', 'getGenesisHash', 'getGenesisHash'])
+  assert.deepEqual(calls, ['getGenesisHash', 'getGenesisHash', 'getGenesisHash', 'getGenesisHash'])
 })
 
 test('balance preflight includes the network fee and rejects before simulation', async (context) => {
@@ -204,7 +204,7 @@ test('activity outage preserves the actual balance and exposes the activity erro
   assert.equal(snapshot.balance, 42_000_000_001n)
   assert.equal(snapshot.slot, 123n)
   assert.equal(snapshot.activityError, 'Could not load your devnet activity.')
-  assert.deepEqual(snapshot.activity, [])
+  assert.equal(snapshot.activity, undefined)
 })
 
 test('an expired blockhash prevents approval and a valid boundary remains usable', async (context) => {
@@ -236,4 +236,82 @@ test('loan decoder rejects malformed lengths and impossible repayment fields', a
   assert.equal(decodeLoan(data.subarray(0, 152)), null)
   data.writeBigUInt64LE(9n, 120)
   assert.equal(decodeLoan(data), null)
+})
+
+test('wallet balance remains available when recent activity fails', async (context) => {
+  context.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const { id, method } = JSON.parse(String(init?.body))
+    if (method === 'getGenesisHash') return Response.json({ jsonrpc: '2.0', id, result: devnetGenesisHash })
+    if (method === 'getBalance') {
+      return Response.json({ jsonrpc: '2.0', id, result: { context: { slot: 1 }, value: 2_000_000_000 } })
+    }
+    assert.equal(method, 'getSignaturesForAddress')
+    return Response.json({ jsonrpc: '2.0', id, error: { code: -32000, message: 'Activity unavailable' } })
+  })
+
+  const { bankingRuntime, readAccount } = await import('./solana.ts')
+  const snapshot = await bankingRuntime.runPromise(readAccount(payer))
+  assert.equal(snapshot.balance, 2_000_000_000n)
+  assert.equal(snapshot.balanceError, undefined)
+  assert.equal(snapshot.activity, undefined)
+  assert.equal(snapshot.activityError, 'Could not load your devnet activity.')
+})
+
+test('wallet history requests token accounts, cursor pages, and both sort orders', async (context) => {
+  const requests: unknown[] = []
+  context.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const { id, method, params } = JSON.parse(String(init?.body))
+    if (method === 'getGenesisHash') return Response.json({ jsonrpc: '2.0', id, result: devnetGenesisHash })
+    assert.equal(method, 'getTransactionsForAddress')
+    requests.push(params)
+    return Response.json({ jsonrpc: '2.0', id, result: { data: [], paginationToken: requests.length === 1 ? '42:1' : null } })
+  })
+
+  const { bankingRuntime, readHistory } = await import('./solana.ts')
+  const first = await bankingRuntime.runPromise(readHistory(payer, 'desc'))
+  assert.equal(first.paginationToken, '42:1')
+  const second = await bankingRuntime.runPromise(readHistory(payer, 'asc', first.paginationToken!))
+  assert.equal(second.paginationToken, null)
+  assert.deepEqual(requests, [
+    [payer, { commitment: 'confirmed', filters: { tokenAccounts: 'all' }, limit: 20, sortOrder: 'desc', transactionDetails: 'signatures' }],
+    [payer, { commitment: 'confirmed', filters: { tokenAccounts: 'all' }, limit: 20, sortOrder: 'asc', transactionDetails: 'signatures', paginationToken: '42:1' }],
+  ])
+})
+
+test('recent address activity remains available when history RPC is unsupported', async (context) => {
+  context.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const { id, method } = JSON.parse(String(init?.body))
+    if (method === 'getGenesisHash') return Response.json({ jsonrpc: '2.0', id, result: devnetGenesisHash })
+    if (method === 'getTransactionsForAddress') {
+      return Response.json({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } })
+    }
+    if (method === 'getBalance') {
+      return Response.json({ jsonrpc: '2.0', id, result: { context: { slot: 1 }, value: 1_000_000_000 } })
+    }
+    assert.equal(method, 'getSignaturesForAddress')
+    return Response.json({ jsonrpc: '2.0', id, result: [{ signature: 'test-signature', blockTime: null, err: null, confirmationStatus: 'confirmed', slot: 1 }] })
+  })
+
+  const { bankingRuntime, readAccount, readHistory } = await import('./solana.ts')
+  const history = await bankingRuntime.runPromise(Effect.result(readHistory(payer, 'desc')))
+  assert.equal(history._tag, 'Failure')
+  const recent = await bankingRuntime.runPromise(readAccount(payer))
+  assert.equal(recent.activity?.[0].signature, 'test-signature')
+})
+
+test('recent activity remains available when balance fails independently', async (context) => {
+  const { bankingRuntime, readAccount } = await import('./solana.ts')
+  context.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const { id, method } = JSON.parse(String(init?.body))
+    if (method === 'getGenesisHash') return Response.json({ jsonrpc: '2.0', id, result: devnetGenesisHash })
+    if (method === 'getBalance') return Response.json({ jsonrpc: '2.0', id, error: { code: -32000, message: 'Balance unavailable' } })
+    assert.equal(method, 'getSignaturesForAddress')
+    return Response.json({ jsonrpc: '2.0', id, result: [] })
+  })
+  const snapshot = await bankingRuntime.runPromise(readAccount(payer))
+  assert.equal(snapshot.balance, undefined)
+  assert.equal(snapshot.slot, undefined)
+  assert.equal(snapshot.balanceError, 'Could not load your devnet balance.')
+  assert.deepEqual(snapshot.activity, [])
+  assert.equal(snapshot.activityError, undefined)
 })
