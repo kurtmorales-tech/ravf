@@ -6,4 +6,6 @@ The lending program in `programs/ravf-lending` manages fixed-term native SOL loa
 
 The Ravfia web app lives in `apps/banking`. Run `npm --prefix apps/banking ci` from the project root, then `npm --prefix apps/banking run dev`. The site has dedicated loan lookup (`/lending`), Solana Devnet wallet (`/solana`), and developer (`/developers`) pages. The shared web mark lives at `apps/banking/public/ravfia-mark.png`.
 
+The treasury provider contracts live in `apps/banking/src/treasury`. See the [provider guide](docs/treasury-provider-contracts.md) for the Effect injection boundary and audit requirements. They are not wired into the application yet.
+
 See [CONTRIBUTING.md](CONTRIBUTING.md) for issue and pull request guidance and [SECURITY.md](SECURITY.md) for private vulnerability reporting.
