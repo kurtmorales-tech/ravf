@@ -7,3 +7,4 @@
 | Deployment job secret injection | [Cloudflare Workers Builds configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#environment-variables) |
 | Local banking frontend and UI checks | [Ravfia banking skill](.agents/skills/ravfia-banking/SKILL.md). TanStack Start, React, and Vite in `apps/banking`. |
 | Browser verification and screenshots | `frontend-testing-debugging` and the Codex browser tool. Save desktop and mobile evidence in `screenshots/`. |
+| GitHub community files and contribution templates | [GitHub community profiles](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/about-community-profiles-for-public-repositories) and [CONTRIBUTING.md](CONTRIBUTING.md) |
