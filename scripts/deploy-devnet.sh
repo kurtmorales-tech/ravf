@@ -62,4 +62,5 @@ solana-keygen new --silent --no-bip39-passphrase --outfile "$buffer_file" >/dev/
 # Avoid Anchor loading a different workspace when called from another directory.
 cd -- "$repo_dir"
 anchor program deploy "$artifact" --provider.cluster "$cluster" --provider.wallet "$wallet_file" \
-  --upgrade-authority "$wallet_file" --buffer "$buffer_file" --use-rpc --no-idl "${program_args[@]}"
+  --upgrade-authority "$wallet_file" --use-rpc --no-idl "${program_args[@]}" \
+  -- --buffer "$buffer_file"
