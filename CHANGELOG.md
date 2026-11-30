@@ -12,3 +12,4 @@
 - Added typed Effect contracts for Bank, Card, Solana Treasury, and Liquidity Bridge providers, including idempotency keys and audit records for reconciliation. These contracts do not connect to live providers or move funds.
 - Added a dedicated accessibility issue form, expanded the accessibility statement, and added review checks for keyboard, screen reader, zoom, and automated scanning.
 - Added a local quickstart and links to the Rust program, web app, and treasury contracts.
+- Added build recipes for the `@ravf/treasury` npm package and the Ravfia Devnet Docker image. See the [release packaging guide](docs/release-packaging.md).
