@@ -24,10 +24,19 @@ Use Rust, Anchor 1.2.2, and the Solana SBF tools.
 cargo check --workspace --locked
 cargo test --workspace --locked
 bash -n scripts/deploy-devnet.sh
-anchor build --program-name ravf_lending --arch v2 --ignore-keys --provider.cluster devnet
+cargo build-sbf --manifest-path programs/ravf-lending/Cargo.toml --arch v2 --tools-version v1.57
+mkdir -p target/idl
+anchor idl build --program-name ravf_lending --provider.cluster devnet --out target/idl/ravf_lending.json
 ```
 
 Find the program in `target/deploy/ravf_lending.so` and the IDL in `target/idl/ravf_lending.json`.
+
+</details>
+
+<details>
+<summary>🔎 Wallet history</summary>
+
+The wallet can page through Devnet transactions, including associated token accounts, when its RPC provider supports `getTransactionsForAddress`. Set a public, browser-safe `VITE_SOLANA_RPC_URL` at build time to use another Devnet provider. Without support, the wallet shows recent address activity instead. Never put a secret key in this URL.
 
 </details>
 

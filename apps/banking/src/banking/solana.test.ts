@@ -145,3 +145,61 @@ test('loan lookup reads only RavF loan accounts and preserves exact lamports', a
   exists = false
   assert.equal(await lookup(), null)
 })
+
+test('wallet balance remains available when recent activity fails', async (context) => {
+  context.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const { id, method } = JSON.parse(String(init?.body))
+    if (method === 'getBalance') {
+      return Response.json({ jsonrpc: '2.0', id, result: { context: { slot: 1 }, value: 2_000_000_000 } })
+    }
+    assert.equal(method, 'getSignaturesForAddress')
+    return Response.json({ jsonrpc: '2.0', id, error: { code: -32000, message: 'Activity unavailable' } })
+  })
+
+  const { bankingRuntime, readAccount } = await import('./solana.ts')
+  const snapshot = await bankingRuntime.runPromise(readAccount(payer))
+  assert.equal(snapshot.balance, 2_000_000_000n)
+  assert.equal(snapshot.balanceError, undefined)
+  assert.equal(snapshot.activity, undefined)
+  assert.equal(snapshot.activityError, 'Could not load your devnet activity.')
+})
+
+test('wallet history requests token accounts, cursor pages, and both sort orders', async (context) => {
+  const requests: unknown[] = []
+  context.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const { id, method, params } = JSON.parse(String(init?.body))
+    assert.equal(method, 'getTransactionsForAddress')
+    requests.push(params)
+    return Response.json({ jsonrpc: '2.0', id, result: { data: [], paginationToken: requests.length === 1 ? '42:1' : null } })
+  })
+
+  const { bankingRuntime, readHistory } = await import('./solana.ts')
+  const first = await bankingRuntime.runPromise(readHistory(payer, 'desc'))
+  assert.equal(first.paginationToken, '42:1')
+  const second = await bankingRuntime.runPromise(readHistory(payer, 'asc', first.paginationToken!))
+  assert.equal(second.paginationToken, null)
+  assert.deepEqual(requests, [
+    [payer, { commitment: 'confirmed', filters: { tokenAccounts: 'all' }, limit: 20, sortOrder: 'desc', transactionDetails: 'signatures' }],
+    [payer, { commitment: 'confirmed', filters: { tokenAccounts: 'all' }, limit: 20, sortOrder: 'asc', transactionDetails: 'signatures', paginationToken: '42:1' }],
+  ])
+})
+
+test('recent address activity remains available when history RPC is unsupported', async (context) => {
+  context.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const { id, method } = JSON.parse(String(init?.body))
+    if (method === 'getTransactionsForAddress') {
+      return Response.json({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } })
+    }
+    if (method === 'getBalance') {
+      return Response.json({ jsonrpc: '2.0', id, result: { context: { slot: 1 }, value: 1_000_000_000 } })
+    }
+    assert.equal(method, 'getSignaturesForAddress')
+    return Response.json({ jsonrpc: '2.0', id, result: [{ signature: 'test-signature', blockTime: null, err: null, confirmationStatus: 'confirmed', slot: 1 }] })
+  })
+
+  const { bankingRuntime, readAccount, readHistory } = await import('./solana.ts')
+  const history = await bankingRuntime.runPromise(Effect.result(readHistory(payer, 'desc')))
+  assert.equal(history._tag, 'Failure')
+  const recent = await bankingRuntime.runPromise(readAccount(payer))
+  assert.equal(recent.activity?.[0].signature, 'test-signature')
+})

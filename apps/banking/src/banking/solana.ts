@@ -11,7 +11,8 @@ import { Context, Data, Effect, Layer, ManagedRuntime, Schema } from 'effect'
 
 export const chain = 'solana:devnet'
 export const programAddress = address('Etg6wfcQjXqKaKARiWQwbNfx3DjZBPcrbyrSmwnfJ3wD')
-const rpcUrl = devnet('https://api.devnet.solana.com')
+// Only use a public, browser-safe URL here. Vite exposes this value to clients.
+const rpcUrl = devnet(import.meta.env?.VITE_SOLANA_RPC_URL || 'https://api.devnet.solana.com')
 export const explorerUrl = (signature: string) =>
   `https://explorer.solana.com/tx/${encodeURIComponent(signature)}?cluster=devnet`
 
@@ -58,12 +59,28 @@ export const readAccount = (payer: Address) => Effect.gen(function* () {
   const rpc = yield* SolanaRpc
   const [balance, activity] = yield* Effect.all([
     rpcEffect('Could not load your devnet balance.', abortSignal =>
-      rpc.getBalance(payer, { commitment: 'confirmed' }).send({ abortSignal })),
+      rpc.getBalance(payer, { commitment: 'confirmed' }).send({ abortSignal })).pipe(Effect.result),
     rpcEffect('Could not load your devnet activity.', abortSignal =>
-      rpc.getSignaturesForAddress(payer, { commitment: 'confirmed', limit: 12 }).send({ abortSignal })),
+      rpc.getSignaturesForAddress(payer, { commitment: 'confirmed', limit: 12 }).send({ abortSignal })).pipe(Effect.result),
   ], { concurrency: 'unbounded' })
-  return { balance: balance.value, activity }
+  return {
+    balance: balance._tag === 'Success' ? balance.success.value : undefined,
+    activity: activity._tag === 'Success' ? activity.success : undefined,
+    balanceError: balance._tag === 'Failure' ? balance.failure.message : undefined,
+    activityError: activity._tag === 'Failure' ? activity.failure.message : undefined,
+  }
 })
+
+export const readHistory = (payer: Address, sortOrder: 'asc' | 'desc', paginationToken?: string) =>
+  Effect.gen(function* () {
+    const rpc = yield* SolanaRpc
+    return yield* rpcEffect('Complete history is unavailable from this Devnet RPC provider.', abortSignal =>
+      rpc.getTransactionsForAddress(payer, {
+        commitment: 'confirmed', filters: { tokenAccounts: 'all' }, limit: 20,
+        sortOrder, transactionDetails: 'signatures',
+        ...(paginationToken ? { paginationToken } : {}),
+      }).send({ abortSignal }))
+  })
 
 // Anchor Loan discriminator and serialized fields, as defined by the RavF IDL.
 const loanDiscriminator = [20, 195, 70, 117, 165, 227, 182, 1]
