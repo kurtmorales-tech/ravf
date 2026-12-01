@@ -1,0 +1,36 @@
+name: Accessibility report
+description: Report a barrier in Ravfia, its documentation, or the wallet handoff.
+labels: [accessibility]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        This issue is public. Do not include seed phrases, private keys, credentials,
+        or personal transaction details. Device and assistive technology details are optional.
+  - type: textarea
+    id: barrier
+    attributes:
+      label: What were you trying to do, and what stopped you?
+      description: Include the page, what you expected, what happened, and any steps you can share.
+    validations:
+      required: true
+  - type: dropdown
+    id: impact
+    attributes:
+      label: How did it affect the task?
+      options:
+        - I could not finish the task
+        - I could finish only with a workaround or help
+        - I could finish but it was harder than expected
+        - I noticed an issue that did not block the task
+        - Not sure
+  - type: textarea
+    id: environment
+    attributes:
+      label: What tools were you using? (Optional)
+      description: For example, browser, device, wallet, keyboard, screen reader, or other assistive technology, with versions if known.
+  - type: textarea
+    id: workaround
+    attributes:
+      label: Workaround or other details (Optional)
+      description: You can include a text description, screenshot, or recording if it is safe to share publicly.

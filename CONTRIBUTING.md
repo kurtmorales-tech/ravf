@@ -21,4 +21,6 @@ npm --prefix apps/banking test
 npm --prefix apps/banking run build
 ```
 
+For UI changes, follow the [accessibility checks](ACCESSIBILITY.md#before-merging-ui-changes) and record the checks you ran, including any you could not run. Use the [accessibility report form](https://github.com/kurtmorales-tech/ravf/issues/new?template=accessibility.yml) for barriers.
+
 See the [README](README.md) for toolchain and devnet deployment details. Follow the [code of conduct](CODE_OF_CONDUCT.md) when contributing.
