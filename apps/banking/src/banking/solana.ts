@@ -3,7 +3,11 @@ import {
   address, appendTransactionMessageInstruction, compileTransaction, createNoopSigner,
   createSolanaRpc, createTransactionMessage, devnet, getBase64Decoder, getBase64Encoder,
   getBase64EncodedWireTransaction, getPublicKeyFromAddress, getSignatureFromTransaction, getTransactionDecoder,
-  getTransactionEncoder, isAddress, isFullySignedTransaction, lamports, pipe,
+  getTransactionEncoder, isAddress, isFullySignedTransaction, isSolanaError, lamports, pipe,
+  SOLANA_ERROR__JSON_RPC__INVALID_PARAMS,
+  SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE,
+  SOLANA_ERROR__JSON_RPC__SERVER_ERROR_TRANSACTION_SIGNATURE_VERIFICATION_FAILURE,
+  SOLANA_ERROR__TRANSACTION_ERROR__ALREADY_PROCESSED,
   setTransactionMessageFeePayer, setTransactionMessageLifetimeUsingBlockhash, verifySignature,
 } from '@solana/kit'
 import type { Address, ReadonlyUint8Array, Signature, Transaction, TransactionMessageBytesBase64 } from '@solana/kit'
@@ -18,6 +22,7 @@ export const explorerUrl = (signature: string) =>
   `https://explorer.solana.com/tx/${encodeURIComponent(signature)}?cluster=devnet`
 
 class BankingError extends Data.TaggedError('BankingError')<{ message: string }> {}
+class BroadcastRejected extends Data.TaggedError('BroadcastRejected')<{ message: string }> {}
 
 const transferForm = Schema.Struct({
   recipient: Schema.String.check(Schema.makeFilter(isAddress)),
@@ -187,11 +192,26 @@ export function verifySignedTransaction(reviewed: Transaction, signedBytes: Uint
 export const broadcastTransfer = (wire: ReturnType<typeof getBase64EncodedWireTransaction>) =>
   Effect.gen(function* () {
     const rpc = yield* SolanaRpc
-    yield* verifyDevnet
-    return yield* rpcEffect('Broadcast response unavailable.', abortSignal =>
-      rpc.sendTransaction(wire, {
+    yield* verifyDevnet.pipe(Effect.mapError(error => new BroadcastRejected({ message: error.message })))
+    return yield* Effect.tryPromise({
+      try: abortSignal => rpc.sendTransaction(wire, {
         encoding: 'base64', preflightCommitment: 'confirmed', maxRetries: 0n,
-      }).send({ abortSignal }))
+      }).send({ abortSignal }),
+      catch: error => {
+        // Only explicit pre-submission rejections are safe to release. Transport
+        // failures can hide an accepted transaction and must retain its receipt.
+        if (isSolanaError(error, SOLANA_ERROR__JSON_RPC__INVALID_PARAMS) ||
+          (isSolanaError(error, SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE) &&
+            !isSolanaError(error.cause, SOLANA_ERROR__TRANSACTION_ERROR__ALREADY_PROCESSED)) ||
+          isSolanaError(error, SOLANA_ERROR__JSON_RPC__SERVER_ERROR_TRANSACTION_SIGNATURE_VERIFICATION_FAILURE)) {
+          return new BroadcastRejected({ message: 'Solana Devnet rejected the transfer before submission. Review a new transfer to try again.' })
+        }
+        return new BankingError({ message: 'Broadcast response unavailable.' })
+      },
+    }).pipe(Effect.timeoutOrElse({
+      duration: '15 seconds',
+      orElse: () => Effect.fail(new BankingError({ message: 'Broadcast response unavailable.' })),
+    }))
   })
 
 export const watchTransfer = (signature: Signature) => Effect.gen(function* () {

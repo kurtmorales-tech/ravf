@@ -11,6 +11,60 @@ import { devnetGenesisHash, decodeTransfer, formatSol, verifySignedTransaction }
 const payer = address('11111111111111111111111111111111')
 const recipient = address('SysvarRent111111111111111111111111111111111')
 
+test('broadcast distinguishes pre-submission rejection from uncertain delivery', async context => {
+  const { bankingRuntime, broadcastTransfer } = await import('./solana.ts')
+  const cases = [
+    { error: { code: -32002, message: 'Simulation failed', data: { err: 'InsufficientFundsForFee', logs: [] } }, rejected: true },
+    { error: { code: -32003, message: 'Signature verification failure' }, rejected: true },
+    { error: { code: -32602, message: 'Invalid params' }, rejected: true },
+    // AlreadyProcessed is evidence that the signature might have landed.
+    { error: { code: -32002, message: 'Simulation failed', data: { err: 'AlreadyProcessed', logs: [] } }, rejected: false },
+    { error: { code: -32002, message: 'Malformed preflight failure' }, rejected: false },
+    { error: { code: -32603, message: 'Internal error' }, rejected: false },
+    { httpStatus: 503, rejected: false },
+    { httpStatus: 429, rejected: false },
+    { transportFailure: true, rejected: false },
+  ]
+  let scenario = cases[0]
+  const calls: string[] = []
+  context.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const { id, method } = JSON.parse(String(init?.body))
+    calls.push(method)
+    if (method === 'getGenesisHash') return Response.json({ jsonrpc: '2.0', id, result: devnetGenesisHash })
+    assert.equal(method, 'sendTransaction')
+    if (scenario.transportFailure) throw new TypeError('Response lost')
+    if (scenario.httpStatus) return new Response('Unavailable', { status: scenario.httpStatus })
+    return Response.json({ jsonrpc: '2.0', id, error: scenario.error })
+  })
+  for (scenario of cases) {
+    calls.length = 0
+    const outcome = await bankingRuntime.runPromise(Effect.result(
+      broadcastTransfer('AQ==' as Parameters<typeof broadcastTransfer>[0]),
+    ))
+    assert.equal(outcome._tag, 'Failure')
+    if (outcome._tag === 'Failure') {
+      assert.equal(outcome.failure._tag, scenario.rejected ? 'BroadcastRejected' : 'BankingError', JSON.stringify(scenario))
+    }
+    assert.deepEqual(calls, ['getGenesisHash', 'sendTransaction'])
+  }
+})
+
+test('a failed network check rejects the broadcast without submitting anything', async context => {
+  const { bankingRuntime, broadcastTransfer } = await import('./solana.ts')
+  const calls: string[] = []
+  context.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const { id, method } = JSON.parse(String(init?.body))
+    calls.push(method)
+    return Response.json({ jsonrpc: '2.0', id, result: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp' })
+  })
+  const outcome = await bankingRuntime.runPromise(Effect.result(
+    broadcastTransfer('AQ==' as Parameters<typeof broadcastTransfer>[0]),
+  ))
+  assert.equal(outcome._tag, 'Failure')
+  if (outcome._tag === 'Failure') assert.equal(outcome.failure._tag, 'BroadcastRejected')
+  assert.deepEqual(calls, ['getGenesisHash'])
+})
+
 test('SOL decimal inputs convert to exact lamports', async () => {
   const result = await Effect.runPromise(decodeTransfer({ recipient, amount: '12.000000001' }, payer))
   assert.equal(result.amount, 12_000_000_001n)

@@ -367,7 +367,7 @@ function Activity({ connected, activity, loaded, error }: {
   )
 }
 
-type Receipt = { signature: string; status: 'unknown' | 'confirmed' | 'failed' }
+type Receipt = { signature: string; status: 'unknown' | 'confirmed' | 'failed' | 'rejected' }
 
 function TransferPanel({ connection, getConnection, canSign, onConfirmed }: {
   connection?: Connection
@@ -388,7 +388,7 @@ function TransferPanel({ connection, getConnection, canSign, onConfirmed }: {
     if (!receiptKey) return
     try {
       const saved = JSON.parse(sessionStorage.getItem(receiptKey) ?? 'null')
-      if (saved && isSignature(saved.signature) && ['unknown', 'confirmed', 'failed'].includes(saved.status)) {
+      if (saved && isSignature(saved.signature) && ['unknown', 'confirmed', 'failed', 'rejected'].includes(saved.status)) {
         setReceipt(saved)
       }
     } catch { /* Storage may be unavailable. */ }
@@ -479,7 +479,12 @@ function TransferPanel({ connection, getConnection, canSign, onConfirmed }: {
       setReview(undefined)
       setBusy('Confirming on Solana Devnet…')
       // Save the known signature before the request so a lost response can be reconciled.
-      await bankingRuntime.runPromise(Effect.result(broadcastTransfer(wire)))
+      const broadcast = await bankingRuntime.runPromise(Effect.result(broadcastTransfer(wire)))
+      if (broadcast._tag === 'Failure' && broadcast.failure._tag === 'BroadcastRejected') {
+        saveReceipt({ signature: transferSignature, status: 'rejected' })
+        setError(broadcast.failure.message)
+        return
+      }
       const outcome = await bankingRuntime.runPromise(Effect.result(watchTransfer(transferSignature)))
       const status = outcome._tag === 'Failure' ? 'unknown' : outcome.success
       saveReceipt({ signature: transferSignature, status })
@@ -518,6 +523,7 @@ function TransferPanel({ connection, getConnection, canSign, onConfirmed }: {
           <p role="status">{busy || {
             confirmed: 'Confirmed on Solana Devnet',
             failed: 'Solana Devnet recorded this transaction as failed',
+            rejected: 'The transfer was not submitted. You can start another transfer.',
             unknown: 'Confirmation is pending or unavailable. Check this transaction before sending the payment again.',
           }[receipt.status]}</p>
           <a href={explorerUrl(receipt.signature)} target="_blank" rel="noreferrer">
