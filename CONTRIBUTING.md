@@ -1,4 +1,4 @@
-# Contributing to RavF
+# Contributing to Ravfina
 
 Use [GitHub Issues](https://github.com/kurtmorales-tech/ravf/issues) for bugs and feature requests. For substantial changes, open an issue first so maintainers can discuss the expected behavior with you. Report vulnerabilities through the [security policy](SECURITY.md).
 

@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Propose an improvement to RavF
+about: Propose an improvement to Ravfina
 ---
 
 ## What are you trying to do?

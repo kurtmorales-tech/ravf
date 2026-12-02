@@ -1,6 +1,6 @@
-# RavF project brief
+# Ravfina project brief
 
-RavF is a Rust and Anchor workspace. The program lives in `programs/ravf-lending` and manages authority-owned markets and fixed-term native SOL loan funding and repayment. Use the loan PDA and outstanding balance as the source of truth. Keep development focused on the Rust program and its deployment workflow.
+Ravfina is a Rust and Anchor workspace. The program lives in `programs/ravf-lending` and manages authority-owned markets and fixed-term native SOL loan funding and repayment. Use the loan PDA and outstanding balance as the source of truth. Keep development focused on the Rust program and its deployment workflow.
 
 Use `cargo check --workspace --locked`, `cargo test --workspace --locked`, and `bash -n scripts/deploy-devnet.sh` for offline verification. Anchor's configured provider is devnet. Its local wallet path is `.secrets/devnet-keypair.json`, resolved from the repository root. The repository deploy entry point is `scripts/deploy-devnet.sh`, which deploys the built SBF artifact with `anchor program deploy --provider.cluster devnet`. The deployment runner injects `SOLANA_DEVNET_KEYPAIR` from its secret store. Keep wallet data out of source files and logs.
 
@@ -19,6 +19,6 @@ Every human or agent who changes the product must capture evidence of their own 
 3. **Post a short walkthrough in the PR.** Record the actual app and upload a compressed MP4 to the PR, or link an approved recording that reviewers can open. Start by opening the app in a browser. Show sign-in or wallet connection with a dedicated devnet test account if the app supports it, then scroll through the relevant pages and click every button in the demonstrated workflow slowly enough for reviewers to see each result. Aim for 1–2 minutes; use labeled clips if needed. Show destructive or signing controls without confirming them unless explicitly authorized on devnet. Report any skipped actions, blocked flows, or checks that could not run.
 4. **Review before staging or uploading.** Use a clean browser profile and capture only the app. Inspect each exported image and play the entire video. Never include private keys, seed phrases, wallet backups, passwords, tokens, recovery codes, personal data, or secret-bearing URLs. Pause or stop recording for any credential entry. If a secret appears, discard the raw capture and re-record; never stage or upload it.
 
-For Ravfia web design, use this project's direction in place of global design conventions. Use regular-weight sans-serif typography, `#f3f7c0` as the primary accent, and restrained motion that respects reduced-motion preferences. Give the lending, wallet, and developer workflows dedicated routes. Keep sample balances and simulated workflows out of the site.
+For Ravfina web design, use this project's direction in place of global design conventions. Use regular-weight sans-serif typography, `#f3f7c0` as the primary accent, and restrained motion that respects reduced-motion preferences. Give the lending, wallet, and developer workflows dedicated routes. Keep sample balances and simulated workflows out of the site.
 
-Commit and push completed RavF changes to `kurtmorales-tech/ravf` on GitHub. Review the staged file list and keep keypairs, environment files, build outputs, and demo frontends out of source commits.
+Commit and push completed Ravfina changes to `kurtmorales-tech/ravf` on GitHub. Review the staged file list and keep keypairs, environment files, build outputs, and demo frontends out of source commits.

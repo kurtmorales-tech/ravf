@@ -6,7 +6,7 @@ import { bankingRuntime, formatSol, readLoan } from '../banking/solana'
 import { Site, siteStyle } from '../site'
 
 export const Route = createFileRoute('/lending')({
-  head: () => ({ meta: [{ title: 'Loan lookup · Ravfia' }], links: [siteStyle] }),
+  head: () => ({ meta: [{ title: 'Loan lookup · Ravfina' }], links: [siteStyle] }),
   validateSearch: (search): { loan?: string } => typeof search.loan === 'string' ? { loan: search.loan.trim() } : {},
   loaderDeps: ({ search }) => ({ loan: search.loan }),
   loader: async ({ deps: { loan }, abortController }) => {
@@ -20,7 +20,7 @@ export const Route = createFileRoute('/lending')({
           outstanding: formatSol(record.outstanding),
           dueAt: formatDueDate(record.dueAt),
           paid: record.outstanding === 0n,
-        } : { notice: 'No Ravfia loan was found at that address on Devnet.' }),
+        } : { notice: 'No Ravfina loan was found at that address on Devnet.' }),
         Effect.catch(error => Effect.succeed({ notice: error.message })),
       ),
       { signal: abortController.signal },
@@ -41,11 +41,11 @@ function Lending() {
     <section className="rf-page">
       <div className="rf-wrap">
         <h1>Look up a loan</h1>
-        <p>See how much is still owed and when it’s due on a Ravfia loan on Solana Devnet.</p>
+        <p>See how much is still owed and when it’s due on a Ravfina loan on Solana Devnet.</p>
       </div>
     </section>
     <section className="rf-wrap rf-content" aria-labelledby="rf-lookup">
-      <h2 id="rf-lookup">Find a Ravfia loan</h2>
+      <h2 id="rf-lookup">Find a Ravfina loan</h2>
       <form key={loan ?? ''} className="rf-panel rf-form" method="get" action="/lending">
         <label htmlFor="loan-address">Loan address</label>
         <input id="loan-address" name="loan" defaultValue={loan} required maxLength={44} autoComplete="off" spellCheck={false} aria-describedby="rf-loan-help" />

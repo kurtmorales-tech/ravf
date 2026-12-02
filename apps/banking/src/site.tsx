@@ -17,9 +17,9 @@ const pages = [
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   return <>
-    <Link className="rf-brand" to="/" aria-label="Ravfia home" onClick={onNavigate}>
+    <Link className="rf-brand" to="/" aria-label="Ravfina home" onClick={onNavigate}>
       <img src="/ravfia-mark.png" alt="" width="32" height="32" />
-      <span>Ravfia<small>Lending workspace</small></span>
+      <span>Ravfina<small>Lending workspace</small></span>
     </Link>
     <nav className="rf-sidebar-nav" aria-label="Main navigation">
       <p>Workspace</p>
@@ -29,7 +29,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     </nav>
     <div className="rf-sidebar-bottom">
       <div className="rf-network-note"><span>Solana Devnet</span><p>Test SOL only. No mainnet funds.</p></div>
-      <a href="https://github.com/kurtmorales-tech/ravf" aria-label="RavF source on GitHub" title="RavF source on GitHub">
+      <a href="https://github.com/kurtmorales-tech/ravf" aria-label="Ravfina source on GitHub" title="Ravfina source on GitHub">
         <ArrowUpRight size={16} aria-hidden="true" /><span>Source on GitHub</span>
       </a>
     </div>
