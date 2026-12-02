@@ -49,7 +49,7 @@ function Lending() {
       <form key={loan ?? ''} className="rf-panel rf-form" method="get" action="/lending">
         <label htmlFor="loan-address">Loan address</label>
         <input id="loan-address" name="loan" defaultValue={loan} required maxLength={44} autoComplete="off" spellCheck={false} aria-describedby="rf-loan-help" />
-        <button className="rf-button rf-dark" type="submit">Look up loan <ArrowRight size={17} /></button>
+        <button className="rf-button rf-accent" type="submit">Look up loan <ArrowRight size={17} /></button>
         <p id="rf-loan-help">Enter the address of the loan itself. You can look it up without connecting a wallet.</p>
       </form>
       {result && ('notice' in result
