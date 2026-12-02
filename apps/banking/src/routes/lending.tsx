@@ -8,6 +8,8 @@ import { Site, siteStyle } from '../site'
 export const Route = createFileRoute('/lending')({
   head: () => ({ meta: [{ title: 'Loan lookup · Ravfia' }], links: [siteStyle] }),
   validateSearch: (search): { loan?: string } => typeof search.loan === 'string' ? { loan: search.loan.trim() } : {},
+  // Keep the empty lookup page server-rendered, but use the browser's Devnet RPC path for account reads.
+  ssr: ({ search }) => !(search.status === 'success' && search.value.loan !== undefined),
   loaderDeps: ({ search }) => ({ loan: search.loan }),
   loader: async ({ deps: { loan }, abortController }) => {
     if (loan === undefined) return null
@@ -49,7 +51,7 @@ function Lending() {
       <form key={loan ?? ''} className="rf-panel rf-form" method="get" action="/lending">
         <label htmlFor="loan-address">Loan address</label>
         <input id="loan-address" name="loan" defaultValue={loan} required maxLength={44} autoComplete="off" spellCheck={false} aria-describedby="rf-loan-help" />
-        <button className="rf-button rf-dark" type="submit">Look up loan <ArrowRight size={17} /></button>
+        <button className="rf-button rf-accent" type="submit">Look up loan <ArrowRight size={17} /></button>
         <p id="rf-loan-help">Enter the address of the loan itself. You can look it up without connecting a wallet.</p>
       </form>
       {result && ('notice' in result

@@ -1,8 +1,8 @@
 import { Link } from '@tanstack/react-router'
-import { Brand } from '../site'
+import { Site } from '../site'
 import { address, getTransactionEncoder, isAddress } from '@solana/kit'
 import { Effect } from 'effect'
-import { Activity as ActivityIcon, ArrowDownUp, ArrowUpRight, Eye, EyeOff, FileCode, Layers, LayoutDashboard, Menu, RefreshCw, Wallet as WalletIcon, X } from 'lucide-react'
+import { Activity as ActivityIcon, ArrowDownUp, ArrowUpRight, Eye, EyeOff, Layers, LayoutDashboard, RefreshCw, Wallet as WalletIcon, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 
@@ -24,7 +24,6 @@ const nav = [
 
 export function Dashboard() {
   const [section, setSection] = useState('overview')
-  const [menuOpen, setMenuOpen] = useState(false)
   const [showBalance, setShowBalance] = useState(true)
   const [wallets, setWallets] = useState<Wallet[]>([])
   const [walletChoice, setWalletChoice] = useState<Wallet>()
@@ -151,7 +150,6 @@ export function Dashboard() {
 
   function navigate(next: string) {
     setSection(next)
-    setMenuOpen(false)
   }
 
   function focusWallet() {
@@ -161,50 +159,23 @@ export function Dashboard() {
   }
 
   function openTransfer() {
-    setMenuOpen(false)
     if (connection) transferDialog.current?.showModal()
   }
 
   return (
-    <div className="shell" id="overview">
-      <a className="skip-link" href="#main">Skip to content</a>
-      <header className="topbar">
-        <button className="icon-button mobile-menu" type="button" aria-controls="sidebar"
-          aria-expanded={menuOpen} aria-label={menuOpen ? 'Close navigation' : 'Open navigation'}
-          onClick={() => setMenuOpen(open => !open)}>{menuOpen ? <X /> : <Menu />}</button>
-        <Brand className="brand mobile-brand" />
-        <nav className="header-nav" aria-label="Quick navigation">
-          {nav.map(({ name, id }) => (
-            <a key={id} href={`#${id}`} aria-current={section === id ? 'location' : undefined}
-              onClick={() => navigate(id)}>{name}</a>
-          ))}
-          <Link to="/lending">Loan lookup</Link>
-          <Link to="/developers">Developers</Link>
-        </nav>
-        <button className="wallet-trigger" type="button" onClick={focusWallet}>
-          <WalletIcon aria-hidden="true" /> <span>{wallet ? 'Wallet accounts' : 'Wallet setup'}</span>
-        </button>
-      </header>
-      <aside className="sidebar" id="sidebar" data-open={menuOpen}>
-        <Brand className="brand desktop-brand" />
-        <nav className="main-nav" aria-label="Wallet navigation">
-          <div className="nav-group">
-            <h2>Wallet</h2>
-            {nav.map(({ name, id, Icon }) => (
-              <a key={id} href={`#${id}`} aria-current={section === id ? 'location' : undefined}
-                onClick={() => navigate(id)}><Icon aria-hidden="true" />{name}</a>
-            ))}
-            <Link to="/lending"><Layers aria-hidden="true" />Loan lookup</Link>
-            <Link to="/developers"><FileCode aria-hidden="true" />Developers</Link>
-          </div>
-        </nav>
-      </aside>
-
-      <main className="workspace" id="main" tabIndex={-1}>
+    <Site action={<button className="wallet-trigger" type="button" onClick={focusWallet}>
+      <WalletIcon aria-hidden="true" /> <span>{wallet ? 'Wallet accounts' : 'Wallet setup'}</span>
+    </button>}>
+      <div className="workspace" id="overview">
         <div className="page-head">
           <div><h1>Solana wallet</h1><p>Check your balance, see recent transactions, and send test SOL.</p></div>
-          <span className="network">Solana Devnet</span>
         </div>
+        <nav className="wallet-tabs" aria-label="Wallet sections">
+          {nav.map(({ name, id, Icon }) => (
+            <a key={id} href={`#${id}`} aria-current={section === id ? 'location' : undefined}
+              onClick={() => navigate(id)}><Icon aria-hidden="true" />{name}</a>
+          ))}
+        </nav>
 
         <div className="top-grid">
           <section className="balance-card" aria-labelledby="balance-title">
@@ -303,7 +274,7 @@ export function Dashboard() {
           </div>
         </section>
 
-      </main>
+      </div>
 
       <dialog className="transfer-dialog" ref={transferDialog} aria-labelledby="transfer-title">
         <button className="icon-button dialog-close" type="button" aria-label="Close transfer"
@@ -312,7 +283,7 @@ export function Dashboard() {
           canSign={candidate => observedAccounts.current.some(item => item.address === candidate.account.address)}
           onConfirmed={refresh} />
       </dialog>
-    </div>
+    </Site>
   )
 }
 
