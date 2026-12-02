@@ -8,6 +8,7 @@ target/
 *.so
 
 # Build outputs
+.cloudflare/
 dist/
 build/
 *.tsbuildinfo

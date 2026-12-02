@@ -8,6 +8,8 @@ import { Site, siteStyle } from '../site'
 export const Route = createFileRoute('/lending')({
   head: () => ({ meta: [{ title: 'Loan lookup · Ravfia' }], links: [siteStyle] }),
   validateSearch: (search): { loan?: string } => typeof search.loan === 'string' ? { loan: search.loan.trim() } : {},
+  // Keep the empty lookup page server-rendered, but use the browser's Devnet RPC path for account reads.
+  ssr: ({ search }) => !(search.status === 'success' && search.value.loan !== undefined),
   loaderDeps: ({ search }) => ({ loan: search.loan }),
   loader: async ({ deps: { loan }, abortController }) => {
     if (loan === undefined) return null

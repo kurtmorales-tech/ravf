@@ -1,0 +1,118 @@
+name: RavF devnet
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      upgrade_program:
+        description: Deploy changed SBF bytecode to Solana devnet using the configured upgrade authority
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ravf-devnet-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  program:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      NO_DNA: '1'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install pinned Solana SBF tools
+        run: |
+          cd "$RUNNER_TEMP"
+          file=solana-release-x86_64-unknown-linux-gnu.tar.bz2
+          gh release download v4.1.2 --repo anza-xyz/agave --pattern "$file"
+          echo "5991d027a686eb419a709a479178b33eb83501e8a2bfbf599a81a286bfcbf770  $file" | sha256sum --check
+          tar -xjf "$file"
+          echo "$RUNNER_TEMP/solana-release/bin" >> "$GITHUB_PATH"
+      - name: Build locked SBF program
+        run: cargo build-sbf --manifest-path programs/ravf-lending/Cargo.toml --arch v2 --tools-version v1.57 -- --locked
+      - name: Compare with the finalized devnet program
+        id: compare
+        if: github.ref == 'refs/heads/main'
+        run: |
+          program=Etg6wfcQjXqKaKARiWQwbNfx3DjZBPcrbyrSmwnfJ3wD
+          solana program show "$program" --url devnet --commitment finalized
+          solana program dump "$program" "$RUNNER_TEMP/onchain.so" --url devnet --commitment finalized
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          build = Path('target/deploy/ravf_lending.so').read_bytes()
+          deployed = Path(os.environ['RUNNER_TEMP'], 'onchain.so').read_bytes()
+          # Upgradeable program accounts may have trailing zero padding.
+          matches = bool(build) and deployed.startswith(build) and not any(deployed[len(build):])
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              print(f'matches={str(matches).lower()}', file=output)
+          if not matches:
+              print('::notice::Built bytecode differs from devnet. Use the manual upgrade option when ready.')
+          PY
+      - name: Install pinned Anchor CLI
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.upgrade_program && steps.compare.outputs.matches == 'false'
+        run: |
+          cd "$RUNNER_TEMP"
+          file=anchor-1.2.2-x86_64-unknown-linux-gnu
+          gh release download v1.2.2 --repo solana-foundation/anchor --pattern "$file"
+          echo "e2c35a973bcfe476f3a89b120e99820f917229faf33d3e71f6625bd94199e741  $file" | sha256sum --check
+          install -Dm755 "$file" "$RUNNER_TEMP/anchor-bin/anchor"
+          echo "$RUNNER_TEMP/anchor-bin" >> "$GITHUB_PATH"
+      - name: Upgrade the existing devnet program
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.upgrade_program && steps.compare.outputs.matches == 'false'
+        env:
+          SOLANA_DEVNET_KEYPAIR: ${{ secrets.SOLANA_DEVNET_KEYPAIR }}
+        run: ./scripts/deploy-devnet.sh
+
+  web:
+    needs: program
+    runs-on: ubuntu-24.04
+    environment: ${{ github.ref == 'refs/heads/main' && 'ravf-devnet-web' || 'ravf-devnet-pr' }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/banking
+    env:
+      CF_SEND_TELEMETRY: 'false'
+      VITE_SOLANA_RPC_URL: https://api.devnet.solana.com
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/banking/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx --no-install cf build
+      - run: npx --no-install cf deploy --prebuilt --mode production --dry-run
+      - name: Deploy Worker
+        if: github.ref == 'refs/heads/main'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --no-install cf deploy --prebuilt --mode production
+      - name: Check hosted devnet routes
+        if: github.ref == 'refs/heads/main'
+        run: |
+          url=https://ravf-devnet.anthonycabalo2.workers.dev
+          check() {
+            local body
+            body=$(curl --fail --silent --show-error --retry 3 --max-time 15 "$url$1")
+            grep -Fq -- "$2" <<<"$body"
+          }
+          check / 'How a Ravfia loan works'
+          check /lending 'Find a Ravfia loan'
+          check /solana 'Solana wallet'
+          check /developers 'Etg6wfcQjXqKaKARiWQwbNfx3DjZBPcrbyrSmwnfJ3wD'
