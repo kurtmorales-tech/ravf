@@ -84,9 +84,11 @@ export const readHistory = (payer: Address, sortOrder: 'asc' | 'desc', paginatio
 
 // Anchor Loan discriminator and serialized fields, as defined by the RavF IDL.
 const loanDiscriminator = [20, 195, 70, 117, 165, 227, 182, 1]
+const loanAccountSize = 153
+const loanBase64Length = 4 * Math.ceil(loanAccountSize / 3)
 
 export function decodeLoan(bytes: ReadonlyUint8Array) {
-  if (bytes.length !== 153 || !loanDiscriminator.every((byte, index) => bytes[index] === byte)) return null
+  if (bytes.length !== loanAccountSize || !loanDiscriminator.every((byte, index) => bytes[index] === byte)) return null
   const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   return {
     principal: data.getBigUint64(112, true),
@@ -97,11 +99,29 @@ export function decodeLoan(bytes: ReadonlyUint8Array) {
 }
 
 export const readLoan = (loanAddress: Address) => Effect.gen(function* () {
-  const rpc = yield* SolanaRpc
-  const { value } = yield* rpcEffect('Could not read the loan account from Devnet. Try again.', abortSignal =>
-    rpc.getAccountInfo(loanAddress, { encoding: 'base64', commitment: 'confirmed' }).send({ abortSignal }))
-  if (!value || value.owner !== programAddress || value.executable) return null
-  return decodeLoan(getBase64Encoder().encode(value.data[0]))
+  return yield* rpcEffect('Could not read the loan account from Devnet. Try again.', async signal => {
+    // The loan's integers come from the account bytes, not from RPC metadata such as rentEpoch.
+    const response = await fetch(rpcUrl, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getAccountInfo', params: [
+        loanAddress, { encoding: 'base64', commitment: 'confirmed' },
+      ] }),
+      signal,
+    })
+    if (!response.ok) throw new Error('Devnet HTTP request failed')
+    const body: unknown = await response.json()
+    if (!body || typeof body !== 'object' || !('result' in body) ||
+        !body.result || typeof body.result !== 'object' || !('value' in body.result)) {
+      throw new Error('Invalid Devnet RPC response')
+    }
+    const { value } = body.result
+    if (!value || typeof value !== 'object' || !('owner' in value) || value.owner !== programAddress ||
+        !('executable' in value) || value.executable !== false || !('data' in value) ||
+        !Array.isArray(value.data) || value.data[1] !== 'base64' || typeof value.data[0] !== 'string' ||
+        value.data[0].length !== loanBase64Length) return null
+    return decodeLoan(getBase64Encoder().encode(value.data[0]))
+  })
 })
 
 export const prepareTransfer = (input: unknown, payer: Address) => Effect.gen(function* () {

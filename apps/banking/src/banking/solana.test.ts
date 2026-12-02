@@ -120,14 +120,19 @@ test('loan lookup reads only RavF loan accounts and preserves exact lamports', a
   data.writeBigUInt64LE(2_000_000_001n, 136)
   let owner: string = programAddress
   let exists = true
+  let executable = false
 
   context.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     assert.equal(String(input), 'https://api.devnet.solana.com')
     const { id, method, params } = JSON.parse(String(init?.body))
     assert.equal(method, 'getAccountInfo')
     assert.equal(params[0], recipient)
-    const value = exists ? { data: [data.toString('base64'), 'base64'], owner, executable: false, lamports: 1000, rentEpoch: 0 } : null
-    return Response.json({ jsonrpc: '2.0', id, result: { context: { slot: 1 }, value } })
+    const value = exists ? { data: [data.toString('base64'), 'base64'], owner, executable } : null
+    // Devnet can return the rent-exempt u64 sentinel as a JSON number.
+    const account = value ? `${JSON.stringify(value).slice(0, -1)},"rentEpoch":18446744073709551615}` : 'null'
+    return new Response(`{"jsonrpc":"2.0","id":${JSON.stringify(id)},"result":{"context":{"slot":1},"value":${account}}}`, {
+      headers: { 'content-type': 'application/json' },
+    })
   })
 
   const lookup = () => bankingRuntime.runPromise(readLoan(recipient))
@@ -140,6 +145,9 @@ test('loan lookup reads only RavF loan accounts and preserves exact lamports', a
   owner = payer
   assert.equal(await lookup(), null)
   owner = programAddress
+  executable = true
+  assert.equal(await lookup(), null)
+  executable = false
   data[0] = 0
   assert.equal(await lookup(), null)
   exists = false

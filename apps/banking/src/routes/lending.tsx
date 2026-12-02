@@ -8,6 +8,8 @@ import { Site, siteStyle } from '../site'
 export const Route = createFileRoute('/lending')({
   head: () => ({ meta: [{ title: 'Loan lookup · Ravfina' }], links: [siteStyle] }),
   validateSearch: (search): { loan?: string } => typeof search.loan === 'string' ? { loan: search.loan.trim() } : {},
+  // Match the deployed app: address lookups use the browser's Devnet RPC path.
+  ssr: ({ search }) => !(search.status === 'success' && search.value.loan !== undefined),
   loaderDeps: ({ search }) => ({ loan: search.loan }),
   loader: async ({ deps: { loan }, abortController }) => {
     if (loan === undefined) return null
@@ -53,13 +55,13 @@ function Lending() {
         <p id="rf-loan-help">Enter the address of the loan itself. You can look it up without connecting a wallet.</p>
       </form>
       {result && ('notice' in result
-        ? <p className="rf-result" role="status">{result.notice}</p>
+        ? <p className="rf-result rf-notice" role="status">{result.notice}</p>
         : <dl className="rf-panel rf-result rf-record">
-          <div><dt>Remaining balance</dt><dd>{result.outstanding} SOL</dd></div>
+          <div className="rf-record-outstanding"><dt>Remaining balance</dt><dd>{result.outstanding} SOL</dd></div>
+          <div><dt>Status</dt><dd><span className="rf-record-status" data-paid={result.paid}>{result.paid ? 'Paid in full' : 'Balance due'}</span></dd></div>
+          <div><dt>Due date (UTC)</dt><dd>{result.dueAt}</dd></div>
           <div><dt>Amount borrowed</dt><dd>{result.principal} SOL</dd></div>
           <div><dt>Original amount to repay</dt><dd>{result.totalDue} SOL</dd></div>
-          <div><dt>Due date (UTC)</dt><dd>{result.dueAt}</dd></div>
-          <div><dt>Status</dt><dd>{result.paid ? 'Paid in full' : 'Balance due'}</dd></div>
         </dl>)}
     </section>
   </Site>

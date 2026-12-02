@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { Site } from '../site'
 import { address, getTransactionEncoder, isAddress } from '@solana/kit'
 import { Effect } from 'effect'
-import { Activity as ActivityIcon, ArrowDownUp, ArrowUpRight, Eye, EyeOff, Layers, LayoutDashboard, RefreshCw, Wallet as WalletIcon, X } from 'lucide-react'
+import { Activity as ActivityIcon, ArrowDownUp, ArrowRight, ArrowUpRight, ChevronRight, Eye, EyeOff, Layers, LayoutDashboard, RefreshCw, ShieldCheck, Wallet as WalletIcon, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 
@@ -168,7 +168,9 @@ export function Dashboard() {
     </button>}>
       <div className="workspace" id="overview">
         <div className="page-head">
-          <div><h1>Solana wallet</h1><p>Check your balance, see recent transactions, and send test SOL.</p></div>
+          <div><h1>Solana wallet</h1><p>View your wallet accounts, balances, and activity on Devnet.</p></div>
+          <button className="primary page-transfer" type="button" onClick={openTransfer} disabled={!connection}
+            aria-describedby={connection ? undefined : 'transfer-help'}><ArrowDownUp size={16} aria-hidden="true" />Send test SOL</button>
         </div>
         <nav className="wallet-tabs" aria-label="Wallet sections">
           {nav.map(({ name, id, Icon }) => (
@@ -177,30 +179,27 @@ export function Dashboard() {
           ))}
         </nav>
 
+        <div className="wallet-notice rf-surface" id="transfer-help">
+          <span className="tile-icon"><ShieldCheck aria-hidden="true" /></span>
+          <p><strong>Devnet only</strong><span>{connection ? 'Wallet transfers don’t repay Ravfina loans.' : 'Connect a wallet to see balances and send test SOL.'}</span></p>
+          <Link className="wallet-lookup" to="/lending">Loan lookup <ArrowUpRight size={16} aria-hidden="true" /></Link>
+        </div>
         <div className="top-grid">
           <section className="balance-card" aria-labelledby="balance-title">
-            <div>
-              <div className="balance-label">
-                <h2 id="balance-title">Account balance</h2>
-                {current?.snapshot?.balance !== undefined && (
-                  <button className="icon-button" type="button" aria-label={showBalance ? 'Hide balance' : 'Show balance'}
-                    onClick={() => setShowBalance(show => !show)}>{showBalance ? <Eye /> : <EyeOff />}</button>
-                )}
-              </div>
-              <strong className="balance-display">{current?.snapshot?.balance !== undefined ? (showBalance ? formatSol(current.snapshot.balance) : '••••') : '—'} <small>SOL</small></strong>
-              <p className="balance-caption" role={current?.snapshot?.balanceError ? 'alert' : undefined}>{current?.snapshot?.balanceError ?? (connection ? 'Balance for the selected account' : 'Connect a wallet to check your balance.')}</p>
+            <div className="balance-label">
+              <h2 id="balance-title">Available balance</h2>
+              {current?.snapshot?.balance !== undefined && (
+                <button className="icon-button" type="button" aria-label={showBalance ? 'Hide balance' : 'Show balance'}
+                  onClick={() => setShowBalance(show => !show)}>{showBalance ? <Eye /> : <EyeOff />}</button>
+              )}
             </div>
+            <strong className="balance-display">{current?.snapshot?.balance !== undefined ? (showBalance ? formatSol(current.snapshot.balance) : '••••') : '—'} <small>SOL</small></strong>
+            <p className="balance-caption" role={current?.snapshot?.balanceError ? 'alert' : undefined}>{current?.snapshot?.balanceError ?? (connection ? 'For the selected wallet account' : 'Connect a wallet to check your balance.')}</p>
           </section>
-          <section className="panel quick-panel" aria-labelledby="quick-title">
-            <h2 id="quick-title">Quick actions</h2>
-            <div className="quick-grid">
-              <button type="button" onClick={openTransfer} disabled={!connection}
-                aria-describedby={connection ? undefined : 'transfer-help'}><ArrowDownUp aria-hidden="true" /> Send test SOL</button>
-              <button type="button" onClick={focusWallet}><WalletIcon aria-hidden="true" /> {wallet ? 'Wallet accounts' : 'Wallet setup'}</button>
-              <a href="#activity" onClick={() => navigate('activity')}><ActivityIcon aria-hidden="true" /> Recent transactions</a>
-              <Link to="/lending"><Layers aria-hidden="true" /> Loan lookup</Link>
-            </div>
-            {!connection && <p className="transfer-help" id="transfer-help">Connect a wallet to send test SOL.</p>}
+          <section className="panel wallet-summary" aria-labelledby="wallet-summary-title">
+            <div className="balance-label"><h2 id="wallet-summary-title">Wallet connection</h2><span className="tile-icon"><WalletIcon aria-hidden="true" /></span></div>
+            <p className="wallet-summary-value">{wallet ? wallet.name : 'Not connected'}</p>
+            <button className="wallet-lookup" type="button" onClick={focusWallet}>{wallet ? 'Manage accounts' : 'Set up wallet'} <ArrowRight size={16} aria-hidden="true" /></button>
           </section>
         </div>
 
@@ -235,7 +234,7 @@ export function Dashboard() {
                 </button>
               </form>
             ) : (
-              <p>Install or unlock a browser wallet that supports Solana Devnet, then select it here to connect.</p>
+              <p className="wallet-instructions">Install or unlock a browser wallet that supports Solana Devnet, then select it here to connect.</p>
             )}
             {connectionError && <p className="error" role="alert">{connectionError}</p>}
             {wallet && !connection && <p>Switch to a Solana Devnet account in your wallet.</p>}
@@ -257,7 +256,7 @@ export function Dashboard() {
               </select>
             </div>}
             {currentHistory?.error && <p className="history-notice" role="status">{currentHistory.error} Showing recent transactions for this address only.</p>}
-            <Activity connected={Boolean(connection)}
+            <Activity key={payer ?? 'disconnected'} connected={Boolean(connection)}
               activity={currentHistory?.page?.data ?? current?.snapshot?.activity}
               loaded={Boolean(currentHistory?.page || current?.snapshot)}
               error={currentHistory?.page ? undefined : current?.error ?? current?.snapshot?.activityError} />
@@ -292,32 +291,67 @@ const shorten = (value: string) => `${value.slice(0, 10)}…${value.slice(-6)}`
 
 type ActivityRow = NonNullable<AccountSnapshot['activity']>[number]
 
+function activityStatus(item: ActivityRow) {
+  if (item.err) return 'Failed'
+  switch (item.confirmationStatus) {
+    case 'finalized': return 'Finalized'
+    case 'confirmed': return 'Confirmed'
+    case 'processed': return 'Processed'
+    default: return 'Unavailable'
+  }
+}
+
+function activityDate(item: ActivityRow) {
+  return item.blockTime == null ? 'Unavailable' : date.format(Number(item.blockTime) * 1000)
+}
+
 function Activity({ connected, activity, loaded, error }: {
   connected: boolean; activity?: readonly ActivityRow[]; loaded: boolean; error?: string
 }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [detail, setDetail] = useState<ActivityRow>()
+  const closeButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (detail && dialog.current && !dialog.current.open) {
+      dialog.current.showModal()
+      closeButton.current?.focus()
+    }
+  }, [detail])
+
   if (error) return <p className="empty error" role="alert">{error}</p>
-  if (!activity?.length) {
-    return (
-      <p className="empty" role="status">
-        {connected ? (loaded ? 'No transactions for this account on devnet yet.' : 'Loading devnet activity…') :
-          'Connect a wallet to see its Solana Devnet transactions.'}
-      </p>
-    )
-  }
-  return (
-    <table className="activity">
-      <thead><tr><th scope="col">Date (UTC)</th><th scope="col">Signature</th><th scope="col">Status</th></tr></thead>
-      <tbody>{activity.map(item => (
-        <tr key={item.signature}>
-          <td>{item.blockTime == null ? '—' : date.format(Number(item.blockTime) * 1000)}</td>
-          <td><a href={explorerUrl(item.signature)} target="_blank" rel="noreferrer">
-            <span className="signature">{shorten(item.signature)}</span><ArrowUpRight size={15} aria-hidden="true" />
-          </a></td>
-          <td>{item.err ? 'Failed' : item.confirmationStatus === 'finalized' ? 'Finalized' : 'Confirmed'}</td>
-        </tr>
-      ))}</tbody>
-    </table>
-  )
+  if (!activity?.length) return <div className="activity-empty" role="status">
+    <span className="tile-icon"><ActivityIcon aria-hidden="true" /></span>
+    <div><p>{connected ? (loaded ? 'No transactions yet' : 'Loading activity…') : 'No wallet activity to show'}</p>
+      <p>{connected ? (loaded ? 'This account has no transactions on Devnet.' : 'Reading transactions from Solana Devnet.') : 'Connect a wallet to see its Solana Devnet transactions.'}</p></div>
+  </div>
+  return <>
+    <ul className="activity-list" aria-label="Solana Devnet transactions">{activity.map(item => {
+      const status = activityStatus(item)
+      return <li key={item.signature}>
+        <button className="activity-row" type="button" aria-haspopup="dialog" onClick={() => setDetail(item)}>
+          <span className="tile-icon"><ActivityIcon aria-hidden="true" /></span>
+          <span className="activity-id"><span className="signature">{shorten(item.signature)}</span><small>{activityDate(item)}</small></span>
+          <span className="activity-status" data-tone={status === 'Failed' ? 'error' : status === 'Finalized' ? 'success' : 'neutral'}>{status}</span>
+          <ChevronRight size={16} aria-hidden="true" />
+        </button>
+      </li>
+    })}</ul>
+    <dialog className="activity-dialog" ref={dialog} aria-labelledby="transaction-detail-title" onClose={() => setDetail(undefined)}>
+      {detail && <>
+        <div className="activity-dialog-head">
+          <span className="tile-icon"><ActivityIcon aria-hidden="true" /></span>
+          <div><h2 id="transaction-detail-title">Transaction details</h2><p>Solana Devnet</p></div>
+          <button ref={closeButton} type="button" className="icon-button" aria-label="Close transaction details" onClick={() => dialog.current?.close()}><X aria-hidden="true" /></button>
+        </div>
+        <dl className="activity-fields">
+          <div><dt>Status</dt><dd>{activityStatus(detail)}</dd></div>
+          <div><dt>Date (UTC)</dt><dd>{activityDate(detail)}</dd></div>
+          <div><dt>Signature</dt><dd className="signature">{detail.signature}</dd></div>
+        </dl>
+        <a className="rf-button rf-accent" href={explorerUrl(detail.signature)} target="_blank" rel="noreferrer">View on Solana Explorer <ArrowUpRight size={16} aria-hidden="true" /></a>
+      </>}
+    </dialog>
+  </>
 }
 
 function TransferPanel({ connection, getConnection, canSign, onConfirmed }: {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
-import { ArrowUpRight, Code2, FileText, LayoutDashboard, PanelLeft, Wallet, X } from 'lucide-react'
+import { ArrowUpRight, Code2, FileText, LayoutDashboard, PanelLeft, ShieldCheck, Wallet, X } from 'lucide-react'
 import styles from './home.css?url'
 
 export const siteStyle = { rel: 'stylesheet', href: styles }
@@ -18,7 +18,7 @@ const pages = [
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   return <>
     <Link className="rf-brand" to="/" aria-label="Ravfina home" onClick={onNavigate}>
-      <img src="/ravfia-mark.png" alt="" width="32" height="32" />
+      <span className="rf-brand-mark"><img src="/ravfia-mark.png" alt="" width="26" height="26" /></span>
       <span>Ravfina<small>Lending workspace</small></span>
     </Link>
     <nav className="rf-sidebar-nav" aria-label="Main navigation">
@@ -28,7 +28,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       </Link>)}
     </nav>
     <div className="rf-sidebar-bottom">
-      <div className="rf-network-note"><span>Solana Devnet</span><p>Test SOL only. No mainnet funds.</p></div>
+      <div className="rf-network-note"><ShieldCheck size={17} aria-hidden="true" /><div><span>Solana Devnet</span><p>Test SOL only</p></div></div>
       <a href="https://github.com/kurtmorales-tech/ravf" aria-label="Ravfina source on GitHub" title="Ravfina source on GitHub">
         <ArrowUpRight size={16} aria-hidden="true" /><span>Source on GitHub</span>
       </a>
@@ -71,7 +71,7 @@ export function Site({ children, action }: { children: ReactNode; action?: React
           aria-label="Compact sidebar" onClick={toggleCompact}><PanelLeft size={18} aria-hidden="true" /></button>
         <button className="rf-icon rf-menu" type="button" aria-controls="rf-drawer" aria-expanded={drawerOpen}
           aria-label="Open navigation" onClick={() => { drawer.current?.showModal(); setDrawerOpen(true) }}><PanelLeft size={18} aria-hidden="true" /></button>
-        <div className="rf-crumb"><span>Workspace</span><span aria-hidden="true">/</span><span className="rf-crumb-label">{label}</span></div>
+        <div className="rf-crumb"><span>Ravfina</span><span aria-hidden="true">/</span><span className="rf-crumb-label">{label}</span></div>
         <div className="rf-toolbar-actions">
           <span className="rf-network" title="Solana Devnet"><i aria-hidden="true" />Devnet</span>
           {action}

@@ -18,7 +18,7 @@ function Developers() {
     </section>
     <section className="rf-wrap rf-content" aria-labelledby="rf-program">
       <h2 id="rf-program">Devnet program</h2>
-      <div className="rf-panel">
+      <div className="rf-panel rf-program-panel">
         <p>Program address</p>
         <code>{programAddress}</code>
         <div className="rf-actions">
@@ -27,8 +27,8 @@ function Developers() {
         </div>
       </div>
       <div className="rf-panel rf-notes">
-        <h3>Funding</h3><p>The lender and borrower both sign the transaction. It sends SOL from the lender directly to the borrower.</p>
-        <h3>Repayment</h3><p>Each repayment includes the balance the borrower expects to owe. If that balance still matches the loan record, the program sends the payment to the lender. Otherwise, the borrower must check the balance and try again.</p>
+        <div><h3>Funding</h3><p>The lender and borrower both sign the transaction. It sends SOL from the lender directly to the borrower.</p></div>
+        <div><h3>Repayment</h3><p>Each repayment includes the balance the borrower expects to owe. If that balance still matches the loan record, the program sends the payment to the lender. Otherwise, the borrower must check the balance and try again.</p></div>
         <Link to="/lending">Go to loan lookup</Link>
       </div>
     </section>
