@@ -87,6 +87,11 @@ body:has(.rf-site) { margin: 0; }
 .rf-form label, .rf-form p { grid-column: 1 / -1; }
 .rf-form p { color: var(--muted); font-size: .8125rem; }
 .rf-form input { min-width: 0; min-height: 40px; padding: 7px 10px; border: 1px solid #85858f; border-radius: 7px; background: var(--surface); color: var(--ink); }
+.rf-form select { min-width: 0; min-height: 40px; padding: 7px 10px; border: 1px solid #85858f; border-radius: 7px; background: var(--surface); color: var(--ink); }
+.rf-form [role="alert"] { color: #b91c1c; }
+.rf-repay { margin-top: 16px; overflow-wrap: anywhere; }
+.rf-fund { margin-top: 16px; overflow-wrap: anywhere; }
+.rf-fund [role="alert"] { color: #b91c1c; }
 .rf-site .rf-result { margin: 12px 0 0; }
 .rf-record { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: 14px; }
 .rf-record dt { font-size: .8125rem; color: var(--muted); }
