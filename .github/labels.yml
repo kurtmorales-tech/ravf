@@ -1,0 +1,51 @@
+# Ravfina repo labels
+
+# Declarative label set for kurtmorales-tech/ravf.
+# Merging this file does NOT create the labels. Apply it with:
+#   npx github-label-sync --access-token "$GITHUB_TOKEN" \
+#     --labels .github/labels.yml kurtmorales-tech/ravf
+# Dry-run first with --dry-run. Default GitHub labels
+# (bug, enhancement, documentation, question, duplicate, invalid,
+# wontfix, good first issue, help wanted) stay as-is.
+#
+# Format matches github-label-sync / ghaction-github-labeler.
+
+- name: area/lending-program
+  description: "Anchor lending program (programs/ravf-lending)"
+  color: 0E8A16
+- name: area/banking-app
+  description: "Banking frontend (apps/banking)"
+  color: 1D76DB
+- name: area/devops
+  description: "Workflows, deploy, Cloudflare Worker"
+  color: 5319E7
+- name: area/docs
+  description: "Docs, wiki, README"
+  color: 006B75
+- name: area/insurance-pool
+  description: "Insurance pool program and spec"
+  color: FBCA04
+- name: area/investor-pool
+  description: "Investor pool program and spec"
+  color: B60205
+- name: area/corporate-card
+  description: "Corporate Card spec and build"
+  color: D93F0B
+- name: needs-decision
+  description: "Blocked until Kurt sets a value or picks a direction"
+  color: D876E3
+- name: blocked
+  description: "Cannot move until another item or fix lands"
+  color: D73A4A
+- name: devnet-only
+  description: "Devnet only. Never mainnet, never real funds"
+  color: 8E44AD
+- name: pilot
+  description: "Devnet pilot work"
+  color: 7C3AED
+- name: spec
+  description: "Spec or design doc, no code yet"
+  color: 6E40C9
+- name: release
+  description: "Release, tag, or changelog work"
+  color: 8250DF
