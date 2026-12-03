@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
-import { ArrowUpRight, Code2, FileText, LayoutDashboard, PanelLeft, Wallet, X } from 'lucide-react'
+import { ArrowUpRight, Code2, FileText, LayoutDashboard, PanelLeft, PiggyBank, Wallet, X } from 'lucide-react'
 import styles from './home.css?url'
 
 export const siteStyle = { rel: 'stylesheet', href: styles }
@@ -11,6 +11,7 @@ const sidebarPreference = 'ravfia:compact-sidebar'
 const pages = [
   { to: '/', label: 'Overview', Icon: LayoutDashboard },
   { to: '/lending', label: 'Loan lookup', Icon: FileText },
+  { to: '/earn', label: 'Earn', Icon: PiggyBank },
   { to: '/solana', label: 'Wallet', Icon: Wallet },
   { to: '/developers', label: 'Developers', Icon: Code2 },
 ] as const

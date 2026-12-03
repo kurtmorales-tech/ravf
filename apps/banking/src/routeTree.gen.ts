@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DevelopersRouteImport } from './routes/developers'
+import { Route as EarnRouteImport } from './routes/earn'
 import { Route as LendingRouteImport } from './routes/lending'
 import { Route as RavfiaRouteImport } from './routes/ravfia'
 import { Route as SolanaRouteImport } from './routes/solana'
@@ -24,6 +25,11 @@ const IndexRoute = IndexRouteImport.update({
 const DevelopersRoute = DevelopersRouteImport.update({
   id: '/developers',
   path: '/developers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EarnRoute = EarnRouteImport.update({
+  id: '/earn',
+  path: '/earn',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LendingRoute = LendingRouteImport.update({
@@ -50,6 +56,7 @@ const WorkspaceRoute = WorkspaceRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/developers': typeof DevelopersRoute
+  '/earn': typeof EarnRoute
   '/lending': typeof LendingRoute
   '/ravfia': typeof RavfiaRoute
   '/solana': typeof SolanaRoute
@@ -58,6 +65,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/developers': typeof DevelopersRoute
+  '/earn': typeof EarnRoute
   '/lending': typeof LendingRoute
   '/ravfia': typeof RavfiaRoute
   '/solana': typeof SolanaRoute
@@ -67,6 +75,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/developers': typeof DevelopersRoute
+  '/earn': typeof EarnRoute
   '/lending': typeof LendingRoute
   '/ravfia': typeof RavfiaRoute
   '/solana': typeof SolanaRoute
@@ -75,13 +84,27 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/developers' | '/lending' | '/ravfia' | '/solana' | '/workspace'
+    | '/'
+    | '/developers'
+    | '/earn'
+    | '/lending'
+    | '/ravfia'
+    | '/solana'
+    | '/workspace'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/developers' | '/lending' | '/ravfia' | '/solana' | '/workspace'
+  to:
+    | '/'
+    | '/developers'
+    | '/earn'
+    | '/lending'
+    | '/ravfia'
+    | '/solana'
+    | '/workspace'
   id:
     | '__root__'
     | '/'
     | '/developers'
+    | '/earn'
     | '/lending'
     | '/ravfia'
     | '/solana'
@@ -91,6 +114,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DevelopersRoute: typeof DevelopersRoute
+  EarnRoute: typeof EarnRoute
   LendingRoute: typeof LendingRoute
   RavfiaRoute: typeof RavfiaRoute
   SolanaRoute: typeof SolanaRoute
@@ -111,6 +135,13 @@ declare module '@tanstack/react-router' {
       path: '/developers'
       fullPath: '/developers'
       preLoaderRoute: typeof DevelopersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/earn': {
+      id: '/earn'
+      path: '/earn'
+      fullPath: '/earn'
+      preLoaderRoute: typeof EarnRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lending': {
@@ -147,6 +178,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DevelopersRoute: DevelopersRoute,
+  EarnRoute: EarnRoute,
   LendingRoute: LendingRoute,
   RavfiaRoute: RavfiaRoute,
   SolanaRoute: SolanaRoute,
