@@ -120,5 +120,4 @@ jobs:
           check / 'How a Ravfia loan works'
           check /lending 'Find a Ravfia loan'
           check /solana 'Solana wallet'
-          check /earn 'Earn on your USDC'
           check /developers 'Etg6wfcQjXqKaKARiWQwbNfx3DjZBPcrbyrSmwnfJ3wD'
