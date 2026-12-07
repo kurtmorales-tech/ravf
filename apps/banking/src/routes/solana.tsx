@@ -4,6 +4,6 @@ import { siteStyle } from '../site'
 import styles from '../styles.css?url'
 
 export const Route = createFileRoute('/solana')({
-  head: () => ({ meta: [{ title: 'Solana wallet · Ravfia' }], links: [siteStyle, { rel: 'stylesheet', href: styles }] }),
+  head: () => ({ meta: [{ title: 'Solana wallet · Ravfina' }], links: [siteStyle, { rel: 'stylesheet', href: styles }] }),
   component: Dashboard,
 })

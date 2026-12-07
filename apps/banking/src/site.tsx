@@ -18,9 +18,9 @@ const pages = [
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   return <>
-    <Link className="rf-brand" to="/" aria-label="Ravfia home" onClick={onNavigate}>
+    <Link className="rf-brand" to="/" aria-label="Ravfina home" onClick={onNavigate}>
       <img src="/ravfia-mark.png" alt="" width="32" height="32" />
-      <span>Ravfia<small>Lending workspace</small></span>
+      <span>Ravfina<small>Lending workspace</small></span>
     </Link>
     <nav className="rf-sidebar-nav" aria-label="Main navigation">
       <p>Workspace</p>

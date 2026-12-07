@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="../apps/banking/public/ravfia-mark.png" width="48" alt="Ravfia telescope">
+  <img src="../apps/banking/public/ravfia-mark.png" width="48" alt="Ravfina telescope">
   <h1>Treasury provider contracts</h1>
   <p>Swap provider bindings without giving providers ownership of customer balances.</p>
   <a href="../apps/banking/package.json"><img alt="Stack: TypeScript and Effect" src="https://img.shields.io/badge/stack-TypeScript%20%2B%20Effect-24261b"></a>

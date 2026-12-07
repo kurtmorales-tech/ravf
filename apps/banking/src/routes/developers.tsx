@@ -4,7 +4,7 @@ import { Site, siteStyle } from '../site'
 import { programAddress } from '../banking/solana'
 
 export const Route = createFileRoute('/developers')({
-  head: () => ({ meta: [{ title: 'Developers · Ravfia' }], links: [siteStyle] }),
+  head: () => ({ meta: [{ title: 'Developers · Ravfina' }], links: [siteStyle] }),
   component: Developers,
 })
 
@@ -13,7 +13,7 @@ function Developers() {
     <section className="rf-page">
       <div className="rf-wrap">
         <h1>Lending program</h1>
-        <p>Ravfia’s Anchor program funds and tracks fixed-term SOL loans on Solana Devnet.</p>
+        <p>Ravfina’s Anchor program funds and tracks fixed-term SOL loans on Solana Devnet.</p>
       </div>
     </section>
     <section className="rf-wrap rf-content" aria-labelledby="rf-program">
