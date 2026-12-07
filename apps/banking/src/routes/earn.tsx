@@ -16,7 +16,7 @@ import type { Wallet, WalletAccount } from '../banking/wallet.ts'
 import { Site, siteStyle } from '../site'
 
 export const Route = createFileRoute('/earn')({
-  head: () => ({ meta: [{ title: 'Earn · Ravfia' }], links: [siteStyle] }),
+  head: () => ({ meta: [{ title: 'Earn · Ravfina' }], links: [siteStyle] }),
   // Earn data comes from the ravfia-sdp-earn Worker after a wallet connects;
   // there is nothing to server-render for the empty state.
   ssr: false,

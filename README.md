@@ -1,6 +1,6 @@
 <div align="center">
-  <img src="apps/banking/public/ravfia-mark.png" alt="Ravfia telescope logo" width="96">
-  <h1>Ravfia</h1>
+  <img src="apps/banking/public/ravfia-mark.png" alt="Ravfina telescope logo" width="96">
+  <h1>Ravfina</h1>
   <p>Fixed-term SOL loans on Solana devnet. Watch the balance hit zero. 🎯</p>
   <a href="Cargo.toml"><img alt="Stack: Rust and Anchor" src="https://img.shields.io/badge/stack-Rust%20%2B%20Anchor-blue"></a>
   <a href="Anchor.toml"><img alt="Anchor 1.2.2" src="https://img.shields.io/badge/Anchor-1.2.2-blue"></a>

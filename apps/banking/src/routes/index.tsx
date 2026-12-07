@@ -6,8 +6,8 @@ import landingStyles from '../landing.css?url'
 export const Route = createFileRoute('/')({
   head: () => ({
     meta: [
-      { title: 'Ravfia · SOL loan lookup and wallet' },
-      { name: 'description', content: 'Look up a Ravfia loan, check a wallet balance, and send test SOL on Solana Devnet.' },
+      { title: 'Ravfina · SOL loan lookup and wallet' },
+      { name: 'description', content: 'Look up a Ravfina loan, check a wallet balance, and send test SOL on Solana Devnet.' },
     ],
     links: [siteStyle, { rel: 'stylesheet', href: landingStyles }],
   }),
@@ -18,7 +18,7 @@ function Home() {
   return <Site>
     <section className="rf-page" aria-labelledby="rf-overview">
       <h1 id="rf-overview">Overview</h1>
-      <p>Look up a loan, manage a wallet, or explore the Ravfia program on Solana Devnet.</p>
+      <p>Look up a loan, manage a wallet, or explore the Ravfina program on Solana Devnet.</p>
     </section>
 
     <div className="rf-overview-tools">
@@ -35,7 +35,7 @@ function Home() {
 
     <div className="rf-overview-panels">
       <section className="rf-panel rf-loan-panel" aria-labelledby="rf-find-loan">
-        <h2 id="rf-find-loan" tabIndex={-1}>Find a Ravfia loan</h2>
+        <h2 id="rf-find-loan" tabIndex={-1}>Find a Ravfina loan</h2>
         <p>Read the loan record directly from Solana Devnet. No wallet connection needed.</p>
         <form className="rf-form" method="get" action="/lending">
           <label htmlFor="home-loan">Loan address</label>
@@ -44,7 +44,7 @@ function Home() {
         </form>
       </section>
       <section className="rf-panel rf-process" aria-labelledby="rf-loan-steps">
-        <h2 id="rf-loan-steps">How a Ravfia loan works</h2>
+        <h2 id="rf-loan-steps">How a Ravfina loan works</h2>
         <ol>
           <li><FileSignature aria-hidden="true" /><div><h3>Agree on the terms</h3><p>Set the amount to repay and the due date.</p></div></li>
           <li><Wallet aria-hidden="true" /><div><h3>Fund the loan</h3><p>Both parties sign. The lender sends SOL to the borrower.</p></div></li>

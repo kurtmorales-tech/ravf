@@ -209,7 +209,7 @@ export function Dashboard() {
           <section className="panel wallet-card" ref={walletPanel} tabIndex={-1} aria-labelledby="wallet-title">
             <div className="wallet-heading">
               <span className="tile-icon"><WalletIcon aria-hidden="true" /></span>
-              <div><h3 id="wallet-title">{wallet ? wallet.name : 'Connect a wallet'}</h3><p>{wallet ? 'Connected to Ravfia' : 'Solana Devnet'}</p></div>
+              <div><h3 id="wallet-title">{wallet ? wallet.name : 'Connect a wallet'}</h3><p>{wallet ? 'Connected to Ravfina' : 'Solana Devnet'}</p></div>
             </div>
             {wallet ? (
               <>
@@ -220,7 +220,7 @@ export function Dashboard() {
                 }}>
                   {accounts.map(item => <option key={item.address}>{item.address}</option>)}
                 </select>}
-                <button className="text-button" type="button" onClick={disconnect}>Disconnect from Ravfia</button>
+                <button className="text-button" type="button" onClick={disconnect}>Disconnect from Ravfina</button>
               </>
             ) : wallets.length ? (
               <form className="wallet-select" onSubmit={event => void connect(event)}>
