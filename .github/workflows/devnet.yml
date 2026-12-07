@@ -113,9 +113,18 @@ jobs:
         run: |
           url=https://ravf-devnet.anthonycabalo2.workers.dev
           check() {
-            local body
-            body=$(curl --fail --silent --show-error --retry 3 --max-time 15 "$url$1")
-            grep -Fq -- "$2" <<<"$body"
+            local path=$1 marker=$2 body attempt
+            for attempt in {1..8}; do
+              if body=$(curl --fail --silent --show-error --max-time 10 "$url$path") &&
+                 grep -Fq -- "$marker" <<<"$body"; then
+                printf 'Verified %s (attempt %s)\n' "$path" "$attempt"
+                return 0
+              fi
+              printf 'Waiting for %s (attempt %s of 8)\n' "$path" "$attempt"
+              if (( attempt < 8 )); then sleep 5; fi
+            done
+            printf '::error::%s did not return the expected release marker: %s\n' "$path" "$marker"
+            return 1
           }
           check / 'How a Ravfina loan works'
           check /lending 'Find a Ravfina loan'
