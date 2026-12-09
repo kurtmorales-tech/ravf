@@ -17,6 +17,19 @@ Devnet only. Never mainnet, never real funds.
   requesting a signed upgrade. The normal comparison against finalized devnet
   uses no private key.
 
+## Read the evidence before calling a build deployed
+
+1. Open the Actions run for the exact commit under review. In the **program**
+   job, open **Compare with the finalized devnet program**. If it reports that
+   the built bytecode differs from Devnet, a green job means the comparison
+   ran, not that the bytecode matched. Record the run URL and the mismatch.
+2. Check **Upgrade the existing devnet program** separately. **Skipped** means
+   the workflow did not write a program upgrade. A completed upgrade is not
+   proof of the final bytecode match: check it again at finalized commitment.
+3. In the **web** job, a successful Cloudflare `--dry-run` is a build check.
+   It does not publish a URL or verify a hosted loan flow. Keep the legacy
+   Worker unpublished and record hosted status separately.
+
 ## Pilot
 
 - Pilot test wallets are funded by Kurt's airdrop. Public devnet faucets
