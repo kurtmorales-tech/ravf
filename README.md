@@ -28,9 +28,10 @@ Use Rust, Anchor 1.2.2, and the Solana SBF tools.
 
 ```sh
 cargo check --workspace --locked
-cargo test --workspace --locked
 bash -n scripts/deploy-devnet.sh
+bash scripts/test-deploy-preflight.sh
 cargo build-sbf --manifest-path programs/ravf-lending/Cargo.toml --arch v2 --tools-version v1.57
+cargo test --workspace --locked
 mkdir -p target/idl
 anchor idl build --program-name ravf_lending --provider.cluster devnet --out target/idl/ravf_lending.json
 ```
@@ -59,5 +60,6 @@ The wallet can page through Devnet transactions, including associated token acco
 ```
 
 The script uses `https://api.devnet.solana.com` and cleans up temporary signer files on exit.
+See the [deployment security baseline](docs/deployment-security.md) before any public release.
 
 </details>

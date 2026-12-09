@@ -25,9 +25,12 @@ artifact=$repo_dir/target/deploy/ravf_lending.so
   fail 'Build first with cargo build-sbf --manifest-path programs/ravf-lending/Cargo.toml --arch v2 --tools-version v1.57.'
 command -v anchor >/dev/null || fail 'Anchor CLI 1.2.2 is required.'
 command -v solana-keygen >/dev/null || fail 'solana-keygen is required.'
+[[ $(anchor --version) == 'anchor-cli 1.2.2' ]] || fail 'Anchor CLI 1.2.2 is required.'
 
 program_id=$(sed -n 's/^declare_id!("\([1-9A-HJ-NP-Za-km-z]*\)");$/\1/p' "$repo_dir/programs/ravf-lending/src/lib.rs")
 [[ $program_id =~ ^[1-9A-HJ-NP-Za-km-z]{32,44}$ ]] || fail 'Could not determine a single program ID from lib.rs.'
+configured_id=$(sed -n 's/^ravf_lending = "\([1-9A-HJ-NP-Za-km-z]*\)"$/\1/p' "$repo_dir/Anchor.toml")
+[[ $configured_id == "$program_id" ]] || fail 'The Devnet program ID in Anchor.toml does not match declare_id! in lib.rs.'
 
 program_signer=${SOLANA_DEVNET_PROGRAM_KEYPAIR:-}
 program_args=(--program-id "$program_id")

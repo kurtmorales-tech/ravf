@@ -29,6 +29,18 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - name: Check Rust and deploy preflight
+        run: |
+          cargo check --workspace --locked
+          bash -n scripts/deploy-devnet.sh scripts/test-deploy-preflight.sh
+          bash scripts/test-deploy-preflight.sh
+      - name: Audit Rust dependencies
+        run: |
+          case "$(rustc --version)" in *nightly*) echo 'Stable Rust is required for this advisory exception.' >&2; exit 1;; esac
+          cargo install cargo-audit --version 0.23.0 --locked
+          # RUSTSEC-2026-0620 affects the AVX-512 backend on nightly Rust;
+          # curve25519-dalek is present here through dev-only Solana/LiteSVM dependencies.
+          cargo audit --ignore RUSTSEC-2026-0620
       - name: Install pinned Solana SBF tools
         run: |
           cd "$RUNNER_TEMP"
@@ -39,6 +51,8 @@ jobs:
           echo "$RUNNER_TEMP/solana-release/bin" >> "$GITHUB_PATH"
       - name: Build locked SBF program
         run: cargo build-sbf --manifest-path programs/ravf-lending/Cargo.toml --arch v2 --tools-version v1.57 -- --locked
+      - name: Test program and LiteSVM flows
+        run: cargo test --workspace --locked
       - name: Compare with the finalized devnet program
         id: compare
         run: |
@@ -96,7 +110,9 @@ jobs:
           cache: npm
           cache-dependency-path: apps/banking/package-lock.json
       - run: npm ci
+      - run: npm audit --audit-level=high
       - run: npm run typecheck
+      - run: npm test
       - name: Verify read-only transaction status behavior
         run: node --test --test-isolation=none --test-name-pattern='transaction status lookup is read-only' src/banking/solana.test.ts
       - run: npx --no-install cf build
