@@ -1,6 +1,6 @@
 # Roadmap
 
-**Pre-launch.** The public site is informational. Development flows use devnet only; real funds are not accepted. See [current availability](Home.md).
+**Pre-launch.** The previous hosted site is unpublished. No replacement public app has been verified. Real funds are not accepted. See [current availability](Home.md).
 
 ## Phase 1 — Foundation: done
 
@@ -10,8 +10,7 @@ workflow, community files (README, CONTRIBUTING, SECURITY, Code of Conduct).
 ## Phase 2 — Build: current
 
 - Lending program `fund_loan` / `repay_loan`: on `main`, devnet only.
-- Wallet and lending site: on `main`, devnet only.
-- Site funding and repayment panels are available in the devnet workspace. The public homepage does not offer lending or wallet actions.
+- The wallet and lending frontend, including funding and repayment panels, remains in source on `main` and targets devnet. The hosted workspace is unpublished.
 - Insurance pool: spec drafted, no code. Blocked on Kurt: premium rate,
   coverage cap, grace period, who seeds the pool and how much test SOL,
   pool authority wallet.
