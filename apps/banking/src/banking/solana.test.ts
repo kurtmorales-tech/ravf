@@ -115,6 +115,39 @@ test('devnet workflow prepares, broadcasts, and confirms the same transaction', 
   assert.deepEqual(calls, ['getLatestBlockhash', 'getFeeForMessage', 'simulateTransaction', 'sendTransaction', 'getSignatureStatuses'])
 })
 
+test('reconciliation checks the original signature after a lost send response', async (context) => {
+  const { bankingRuntime, sendAndReconcile, reconcileTransfer } = await import('./solana.ts')
+  const signer = await generateKeyPairSigner()
+  const transaction = pipe(
+    createTransactionMessage({ version: 0 }),
+    message => setTransactionMessageFeePayer(signer.address, message),
+    message => setTransactionMessageLifetimeUsingBlockhash({ blockhash: blockhash(payer), lastValidBlockHeight: 200n }, message),
+    compileTransaction,
+  )
+  const signed = await signTransaction([signer.keyPair], transaction)
+  const verified = await Effect.runPromise(verifySignedTransaction(transaction, Uint8Array.from(getTransactionEncoder().encode(signed)), signer.address))
+  const calls: string[] = []
+  let unavailable = true
+  context.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const { id, method, params } = JSON.parse(String(init?.body))
+    calls.push(method)
+    if (method === 'sendTransaction') {
+      assert.equal(params[0], verified.wire)
+      throw new Error('Send response was lost')
+    }
+    assert.equal(method, 'getSignatureStatuses')
+    assert.deepEqual(params, [[verified.signature], { searchTransactionHistory: true }])
+    if (unavailable) throw new Error('Status RPC is unavailable')
+    return Response.json({ jsonrpc: '2.0', id, result: {
+      context: { slot: 1 }, value: [{ slot: 1, confirmationStatus: 'finalized', err: null }],
+    } })
+  })
+  assert.equal(await bankingRuntime.runPromise(sendAndReconcile(verified)), 'unknown')
+  unavailable = false
+  assert.equal(await bankingRuntime.runPromise(reconcileTransfer(verified.signature)), 'confirmed')
+  assert.deepEqual(calls, ['sendTransaction', 'getSignatureStatuses', 'getSignatureStatuses'])
+})
+
 test('loan lookup reads only RavF loan accounts and preserves exact lamports', async (context) => {
   const { bankingRuntime, programAddress, readLoan } = await import('./solana.ts')
   const market = address('Stake11111111111111111111111111111111111111')

@@ -4,13 +4,13 @@ import { address, getTransactionEncoder, isAddress } from '@solana/kit'
 import { Effect } from 'effect'
 import { Activity as ActivityIcon, ArrowDownUp, ArrowUpRight, Eye, EyeOff, Layers, LayoutDashboard, RefreshCw, Wallet as WalletIcon, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { Dispatch, FormEvent, SetStateAction } from 'react'
 
 import {
-  bankingRuntime, broadcastTransfer, chain, explorerUrl, formatSol, prepareTransfer,
-  readAccount, readHistory, verifySignedTransaction, watchTransfer,
+  bankingRuntime, chain, explorerUrl, formatSol, prepareTransfer, readAccount, readHistory,
+  reconcileTransfer, sendAndReconcile, transferStatusText, verifySignedTransaction,
 } from './solana.ts'
-import type { AccountSnapshot, PreparedTransfer } from './solana.ts'
+import type { AccountSnapshot, PreparedTransfer, TransferReceipt } from './solana.ts'
 import { compatibleAccounts, discoverWallets } from './wallet.ts'
 import type { Wallet, WalletAccount } from './wallet.ts'
 
@@ -37,6 +37,7 @@ export function Dashboard() {
   const connectTarget = useRef<HTMLSelectElement>(null)
   const walletPanel = useRef<HTMLElement>(null)
   const transferDialog = useRef<HTMLDialogElement>(null)
+  const [transferReceipt, setTransferReceipt] = useState<TransferReceipt>()
 
   useEffect(() => discoverWallets(setWallets), [])
   useEffect(() => {
@@ -280,6 +281,7 @@ export function Dashboard() {
         <button className="icon-button dialog-close" type="button" aria-label="Close transfer"
           onClick={() => transferDialog.current?.close()}><X /></button>
         <TransferPanel key={payer ?? 'disconnected'} connection={connection} getConnection={() => active.current}
+          receipt={transferReceipt} setReceipt={setTransferReceipt}
           canSign={candidate => observedAccounts.current.some(item => item.address === candidate.account.address)}
           onConfirmed={refresh} />
       </dialog>
@@ -320,7 +322,9 @@ function Activity({ connected, activity, loaded, error }: {
   )
 }
 
-function TransferPanel({ connection, getConnection, canSign, onConfirmed }: {
+function TransferPanel({ connection, getConnection, canSign, onConfirmed, receipt, setReceipt }: {
+  receipt: TransferReceipt | undefined
+  setReceipt: Dispatch<SetStateAction<TransferReceipt | undefined>>
   connection?: Connection
   getConnection: () => Connection | undefined
   canSign: (connection: Connection) => boolean
@@ -331,12 +335,11 @@ function TransferPanel({ connection, getConnection, canSign, onConfirmed }: {
   const [review, setReview] = useState<PreparedTransfer>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
-  const [receipt, setReceipt] = useState<{ signature: string; status: string }>()
   const locked = useRef(false)
 
   async function prepare(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!connection || locked.current) return
+    if (!connection || locked.current || receipt) return
     locked.current = true
     setBusy('Checking transfer…')
     setError('')
@@ -390,21 +393,32 @@ function TransferPanel({ connection, getConnection, canSign, onConfirmed }: {
         return
       }
       const { signature, wire } = signed.success
-      setReceipt({ signature, status: 'Checking devnet for confirmation…' })
+      setReceipt({ signature, status: 'checking' })
       setReview(undefined)
       setBusy('Confirming…')
-      await bankingRuntime.runPromise(Effect.result(broadcastTransfer(wire)))
-      const result = await bankingRuntime.runPromise(Effect.result(watchTransfer(signature)))
-      const status = result._tag === 'Failure' ? 'unknown' : result.success
-      setReceipt({ signature, status: {
-        confirmed: 'Confirmed on devnet',
-        failed: 'Devnet recorded the transaction as failed',
-        unknown: 'Confirmation unavailable. Check Solana Explorer before sending again.',
-      }[status] })
+      const status = await bankingRuntime.runPromise(sendAndReconcile({ signature, wire }))
+      setReceipt({ signature, status })
       if (status === 'confirmed') onConfirmed()
     } catch {
-      setReceipt(previous => previous && { ...previous, status: 'Confirmation unavailable. Check Solana Explorer before sending again.' })
-      setError('Could not send the transfer.')
+      setReceipt(previous => previous?.status === 'checking' ? { ...previous, status: 'unknown' } : previous)
+      setError('Could not complete the transfer flow.')
+    } finally {
+      locked.current = false
+      setBusy('')
+    }
+  }
+
+  async function checkStatus() {
+    if (receipt?.status !== 'unknown' || locked.current) return
+    locked.current = true
+    setBusy('Checking status…')
+    setError('')
+    try {
+      const status = await bankingRuntime.runPromise(reconcileTransfer(receipt.signature))
+      setReceipt({ signature: receipt.signature, status })
+      if (status === 'confirmed') onConfirmed()
+    } catch {
+      setError('Could not check the transfer status.')
     } finally {
       locked.current = false
       setBusy('')
@@ -416,16 +430,20 @@ function TransferPanel({ connection, getConnection, canSign, onConfirmed }: {
       <h2 id="transfer-title">Send test SOL</h2>
       {receipt ? (
         <div className="receipt">
-          <p role="status">{receipt.status}</p>
+          <p role="status">{transferStatusText[receipt.status]}</p>
           <a href={explorerUrl(receipt.signature)} target="_blank" rel="noreferrer">
             View transaction in Solana Explorer <ArrowUpRight size={17} />
           </a>
-          <button className="primary" type="button" disabled={Boolean(busy)} onClick={() => {
-            setReceipt(undefined)
-            setError('')
-            setRecipient('')
-            setAmount('')
-          }}>Start another transfer</button>
+          {receipt.status === 'unknown' ? (
+            <button className="primary" type="button" disabled={Boolean(busy)} onClick={() => void checkStatus()}>{busy || 'Check status'}</button>
+          ) : receipt.status !== 'checking' && (
+            <button className="primary" type="button" disabled={Boolean(busy)} onClick={() => {
+              setReceipt(undefined)
+              setError('')
+              setRecipient('')
+              setAmount('')
+            }}>Start another transfer</button>
+          )}
         </div>
       ) : review ? (
         <div className="review">

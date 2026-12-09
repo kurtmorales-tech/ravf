@@ -97,6 +97,8 @@ jobs:
           cache-dependency-path: apps/banking/package-lock.json
       - run: npm ci
       - run: npm run typecheck
+      - name: Verify ambiguous broadcast recovery
+        run: node --test --test-isolation=none --test-name-pattern='reconciliation checks the original signature' src/banking/solana.test.ts
       - run: npx --no-install cf build
       - run: npx --no-install cf deploy --prebuilt --mode production --dry-run
       - name: Deploy Worker

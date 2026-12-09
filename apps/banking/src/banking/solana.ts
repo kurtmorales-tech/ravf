@@ -505,13 +505,40 @@ export const watchTransfer = (signature: Signature) => Effect.gen(function* () {
   const rpc = yield* SolanaRpc
   for (let attempt = 0; attempt < 12; attempt++) {
     const response = yield* rpcEffect('Confirmation is temporarily unavailable.', abortSignal =>
-      rpc.getSignatureStatuses([signature]).send({ abortSignal }))
+      rpc.getSignatureStatuses([signature], { searchTransactionHistory: true }).send({ abortSignal }))
     const status = response.value[0]
-    if (status?.err) return 'failed' as const
-    if (status?.confirmationStatus === 'confirmed' || status?.confirmationStatus === 'finalized') {
+    if (status?.err) {
+      if (status.confirmationStatus === 'finalized') return 'failed' as const
+    } else if (status?.confirmationStatus === 'confirmed' || status?.confirmationStatus === 'finalized') {
       return 'confirmed' as const
     }
     if (attempt < 11) yield* Effect.sleep('2 seconds')
   }
   return 'unknown' as const
 })
+
+export const reconcileTransfer = (signature: Signature) => watchTransfer(signature).pipe(
+  Effect.orElseSucceed(() => 'unknown' as const),
+)
+
+// Losing the send response does not tell us whether the transaction landed.
+// Never send again here: resolve the signature verified before the first send.
+export const sendAndReconcile = ({ signature, wire }: {
+  signature: Signature
+  wire: ReturnType<typeof getBase64EncodedWireTransaction>
+}) => Effect.gen(function* () {
+  yield* broadcastTransfer(wire).pipe(Effect.result)
+  return yield* reconcileTransfer(signature)
+})
+
+export type TransferReceipt = {
+  signature: Signature
+  status: 'checking' | Effect.Success<ReturnType<typeof reconcileTransfer>>
+}
+
+export const transferStatusText: Record<TransferReceipt['status'], string> = {
+  checking: 'Checking Devnet for confirmation…',
+  confirmed: 'Confirmed on Devnet.',
+  failed: 'Devnet finalized the transaction as failed.',
+  unknown: 'Transaction outcome unknown. Check the original signature before trying again.',
+}
