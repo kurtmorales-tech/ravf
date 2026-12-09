@@ -4,7 +4,7 @@ Devnet only. Never mainnet, never real funds.
 
 ## Frontend
 
-- [RavF devnet](../../.github/workflows/devnet.yml) builds and dry-runs the
+- [RavF devnet](https://github.com/kurtmorales-tech/ravf/blob/main/.github/workflows/devnet.yml) builds and dry-runs the
   banking app on GitHub-hosted runners for pull requests. On `main` it deploys
   that prebuilt output to the [devnet Worker](https://ravf-devnet.anthonycabalo2.workers.dev)
   and checks the hosted routes. Re-run the workflow on `main` to retry a deploy.

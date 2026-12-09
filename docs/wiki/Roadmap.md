@@ -1,6 +1,6 @@
 # Roadmap
 
-Status as of 2026-12-03. Devnet only, no mainnet, no real funds.
+**Pre-launch.** The public site is informational. Development flows use devnet only; real funds are not accepted. See [current availability](Home.md).
 
 ## Phase 1 — Foundation: done
 
@@ -11,7 +11,7 @@ workflow, community files (README, CONTRIBUTING, SECURITY, Code of Conduct).
 
 - Lending program `fund_loan` / `repay_loan`: on `main`, devnet only.
 - Wallet and lending site: on `main`, devnet only.
-- Site fund and repay panels: built, in review, not merged yet.
+- Site funding and repayment panels are available in the devnet workspace. The public homepage does not offer lending or wallet actions.
 - Insurance pool: spec drafted, no code. Blocked on Kurt: premium rate,
   coverage cap, grace period, who seeds the pool and how much test SOL,
   pool authority wallet.
@@ -22,10 +22,8 @@ workflow, community files (README, CONTRIBUTING, SECURITY, Code of Conduct).
 
 - Partner outreach drafts (banks, funder, insurance backer), shown to Kurt
   before any send.
-- Devnet pilot with test wallets, funded by Kurt's airdrop (public faucets
-  are closed).
+- Planned devnet pilot with dedicated test wallets. Test funding must be coordinated by the project owner; do not send real funds.
 
 ## Phase 4 — Audit and launch
 
-- Audit checklist, devnet pilot sign-off, v0.1.0 release tag (see
-  `docs/release-v0.1.0-tag-plan.md`), then launch.
+- Review security, operational controls, and applicable legal requirements before a real-funds release. Devnet pilot sign-off and the proposed v0.1.0 tag (see [tag plan](../release-v0.1.0-tag-plan.md)) are not launch authorization.
