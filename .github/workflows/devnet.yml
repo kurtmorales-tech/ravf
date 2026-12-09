@@ -97,6 +97,8 @@ jobs:
           cache-dependency-path: apps/banking/package-lock.json
       - run: npm ci
       - run: npm run typecheck
+      - name: Verify read-only transaction status behavior
+        run: node --test --test-isolation=none --test-name-pattern='transaction status lookup is read-only' src/banking/solana.test.ts
       - run: npx --no-install cf build
       - run: npx --no-install cf deploy --prebuilt --mode production --dry-run
       - name: Deploy Worker
@@ -124,3 +126,4 @@ jobs:
           check /lending 'Find a Ravfina loan'
           check /solana 'Solana wallet'
           check /developers 'Etg6wfcQjXqKaKARiWQwbNfx3DjZBPcrbyrSmwnfJ3wD'
+          check /developers 'Check a Devnet transaction'
