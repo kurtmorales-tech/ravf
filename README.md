@@ -8,7 +8,7 @@
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/kurtmorales-tech/ravf"></a>
 </div>
 
-**[Open the devnet app](https://ravf-devnet.anthonycabalo2.workers.dev)** to look up loans, connect a wallet, or browse the developer guide. Use test SOL only.
+**[Ravfina is pre-launch](https://ravf-devnet.anthonycabalo2.workers.dev)**. Public lending is not open. Use the separate **[devnet workspace](https://ravf-devnet.anthonycabalo2.workers.dev/app)** to look up loans, connect a wallet, or browse the developer guide. Use test SOL only in the workspace.
 
 <details>
 <summary>💸 How loans work</summary>

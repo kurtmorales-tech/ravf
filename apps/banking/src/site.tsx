@@ -9,7 +9,7 @@ export const siteStyle = { rel: 'stylesheet', href: styles }
 const sidebarPreference = 'ravfia:compact-sidebar'
 
 const pages = [
-  { to: '/', label: 'Overview', Icon: LayoutDashboard },
+  { to: '/app', label: 'Overview', Icon: LayoutDashboard },
   { to: '/lending', label: 'Loan lookup', Icon: FileText },
   { to: '/earn', label: 'Earn', Icon: PiggyBank },
   { to: '/solana', label: 'Wallet', Icon: Wallet },
@@ -74,7 +74,7 @@ export function Site({ children, action }: { children: ReactNode; action?: React
           aria-label="Open navigation" onClick={() => { drawer.current?.showModal(); setDrawerOpen(true) }}><PanelLeft size={18} aria-hidden="true" /></button>
         <div className="rf-crumb"><span>Workspace</span><span aria-hidden="true">/</span><span className="rf-crumb-label">{label}</span></div>
         <div className="rf-toolbar-actions">
-          <span className="rf-network" title="Solana Devnet"><i aria-hidden="true" />Devnet</span>
+          <span className="rf-network" title="Solana Devnet"><i aria-hidden="true" />Devnet · Test SOL only</span>
           {action}
         </div>
       </header>

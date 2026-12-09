@@ -1,0 +1,40 @@
+body:has(.rf-public) { margin: 0; background: #171b17; }
+.rf-public {
+  --rf-public-accent: #f3f7c0;
+  --rf-public-copy: #cbcec5;
+  --rf-public-rule: #41483e;
+  box-sizing: border-box;
+  max-inline-size: 74rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 4rem);
+  color: #f6f6ef;
+  font: 400 1rem/1.6 'Inter Variable', system-ui, sans-serif;
+}
+.rf-public a { color: inherit; text-underline-offset: .22em; }
+.rf-public a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.rf-public-skip { position: absolute; inset-block-start: .75rem; padding: .5rem; background: #171b17; }
+.rf-public-skip:not(:focus) { clip-path: inset(50%); }
+.rf-public-header, .rf-public-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem 2rem;
+  padding-block: 1.25rem;
+  border-block-end: 1px solid var(--rf-public-rule);
+}
+.rf-public-header nav { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; }
+.rf-public-header nav a { display: inline-block; padding-block: .4rem; }
+.rf-public-brand { display: inline-flex; align-items: center; gap: .6rem; text-decoration: none; font-size: 1.25rem; }
+.rf-public-hero { padding-block: clamp(3.5rem, 9vw, 8rem) clamp(3rem, 7vw, 6rem); }
+.rf-public-status { margin: 0 0 1rem; color: var(--rf-public-accent); }
+.rf-public h1 { max-inline-size: 13ch; margin: 0; color: var(--rf-public-accent); font-size: clamp(2.65rem, 1.2rem + 6vw, 6.25rem); font-weight: 400; letter-spacing: -.055em; line-height: 1.02; }
+.rf-public-hero h1 + p { max-inline-size: 52ch; margin-block: 1.5rem; color: var(--rf-public-copy); font-size: clamp(1.05rem, 1rem + .35vw, 1.3rem); }
+.rf-public .rf-public-action { display: inline-flex; align-items: baseline; gap: .75rem; padding: .65rem 1rem; background: var(--rf-public-accent); color: #171b17; border: 1px solid transparent; text-decoration: none; }
+.rf-public .rf-public-action:hover { text-decoration: underline; }
+.rf-public .rf-public-action:focus-visible { outline-color: var(--rf-public-accent); }
+.rf-public-status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1.5rem 3rem; border-block-start: 1px solid var(--rf-public-rule); padding-block: 1.75rem; }
+.rf-public h2 { margin: 0; font-size: 1.25rem; font-weight: 400; }
+.rf-public-status-grid p { max-inline-size: 50ch; margin-block: .45rem 0; color: var(--rf-public-copy); }
+.rf-public-footer { justify-content: flex-start; border-block: 1px solid var(--rf-public-rule); border-block-end: 0; color: var(--rf-public-copy); }
+@media (forced-colors: active) { .rf-public .rf-public-action { border-color: LinkText; } }
