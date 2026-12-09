@@ -17,15 +17,6 @@
 <details>
 <summary><b>Maintainer notes</b></summary>
 
-The public site links to these repository documents. The separate GitHub wiki is not the source of truth. To sync it, review repository-relative links for compatibility and copy the reviewed pages:
-
-```sh
-git clone https://github.com/kurtmorales-tech/ravf.wiki.git
-cp docs/wiki/*.md ravf.wiki/
-cd ravf.wiki && git add -A && git commit -m "Sync wiki from docs/wiki" && git push
-```
-
-Keep every page short and factual. Devnet only, no mainnet, no real funds.
-When a page goes stale, fix it here first, then re-sync.
+The public site links to these repository documents. Update them here first. If publishing to the separate GitHub wiki, rewrite links to repository files as absolute GitHub URLs, adapt wiki page links, and verify each link and image in the wiki before publishing.
 
 </details>

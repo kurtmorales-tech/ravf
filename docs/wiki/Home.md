@@ -12,7 +12,7 @@ Ravfina is building a shared loan record for businesses and their existing lende
 ## Available today
 
 - The [public homepage](https://ravf-devnet.anthonycabalo2.workers.dev/) explains the project and its launch status.
-- The separate [devnet workspace](https://ravf-devnet.anthonycabalo2.workers.dev/app) lets you look up an existing loan without a wallet. It also exposes development flows for funding, repayment, wallet activity, and Earn. These are **test assets only**, not financial services, custody, or a promise of yield.
+- The separate [devnet workspace](https://ravf-devnet.anthonycabalo2.workers.dev/app) lets you look up an existing loan without a wallet. It also exposes development flows for funding, repayment, wallet activity, and Earn. The devnet workspace is for development and does not handle real funds. Use test assets only.
 - The [lending program](Lending-Program.md) records unsecured, fixed-term native SOL loans. Its devnet program ID is `Etg6wfcQjXqKaKARiWQwbNfx3DjZBPcrbyrSmwnfJ3wD`.
 
 ## Not available
