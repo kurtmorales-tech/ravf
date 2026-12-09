@@ -117,7 +117,10 @@ jobs:
             body=$(curl --fail --silent --show-error --retry 3 --max-time 15 "$url$1")
             grep -Fq -- "$2" <<<"$body"
           }
-          check / 'How a Ravfina loan works'
+          check / 'Pre-launch'
+          check / 'Loan terms both sides can verify.'
+          check /app 'How a Ravfina loan works'
+          check /app 'Test SOL only'
           check /lending 'Find a Ravfina loan'
           check /solana 'Solana wallet'
           check /developers 'Etg6wfcQjXqKaKARiWQwbNfx3DjZBPcrbyrSmwnfJ3wD'
