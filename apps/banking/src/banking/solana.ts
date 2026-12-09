@@ -501,6 +501,17 @@ export const broadcastTransfer = (wire: ReturnType<typeof getBase64EncodedWireTr
       }).send({ abortSignal }))
   })
 
+// Read-only lookup for a signature the visitor already has. An absent or
+// unavailable record is not evidence that the transaction was never sent.
+export const lookupTransferStatus = (signature: Signature) => Effect.gen(function* () {
+  const rpc = yield* SolanaRpc
+  const response = yield* rpcEffect('Confirmation is temporarily unavailable.', abortSignal =>
+    rpc.getSignatureStatuses([signature], { searchTransactionHistory: true }).send({ abortSignal }))
+  const status = response.value[0]
+  if (status?.confirmationStatus !== 'confirmed' && status?.confirmationStatus !== 'finalized') return 'unknown' as const
+  return status.err ? 'failed' as const : 'confirmed' as const
+}).pipe(Effect.orElseSucceed(() => 'unknown' as const))
+
 export const watchTransfer = (signature: Signature) => Effect.gen(function* () {
   const rpc = yield* SolanaRpc
   for (let attempt = 0; attempt < 12; attempt++) {

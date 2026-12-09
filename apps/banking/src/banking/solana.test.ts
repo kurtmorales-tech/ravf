@@ -115,6 +115,26 @@ test('devnet workflow prepares, broadcasts, and confirms the same transaction', 
   assert.deepEqual(calls, ['getLatestBlockhash', 'getFeeForMessage', 'simulateTransaction', 'sendTransaction', 'getSignatureStatuses'])
 })
 
+test('transaction status lookup is read-only and missing status is unknown', async (context) => {
+  const { signature } = await import('@solana/kit')
+  const { bankingRuntime, lookupTransferStatus } = await import('./solana.ts')
+  const original = signature('1'.repeat(64))
+  let found = false
+  const methods: string[] = []
+  context.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const { id, method, params } = JSON.parse(String(init?.body))
+    methods.push(method)
+    assert.deepEqual(params, [[original], { searchTransactionHistory: true }])
+    return Response.json({ jsonrpc: '2.0', id, result: {
+      context: { slot: 1 }, value: [found ? { slot: 1, confirmationStatus: 'finalized', err: null } : null],
+    } })
+  })
+  assert.equal(await bankingRuntime.runPromise(lookupTransferStatus(original)), 'unknown')
+  found = true
+  assert.equal(await bankingRuntime.runPromise(lookupTransferStatus(original)), 'confirmed')
+  assert.deepEqual(methods, ['getSignatureStatuses', 'getSignatureStatuses'])
+})
+
 test('loan lookup reads only RavF loan accounts and preserves exact lamports', async (context) => {
   const { bankingRuntime, programAddress, readLoan } = await import('./solana.ts')
   const market = address('Stake11111111111111111111111111111111111111')
