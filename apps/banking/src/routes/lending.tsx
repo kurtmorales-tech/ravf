@@ -5,8 +5,8 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { address, getTransactionEncoder, isAddress } from '@solana/kit'
 import {
-  bankingRuntime, broadcastTransfer, chain, explorerUrl, formatSol, prepareFund, prepareRepay, readLoan,
-  verifySignedFundTransaction, verifySignedTransaction, watchTransfer,
+  bankingRuntime, chain, explorerUrl, formatSol, prepareFund, prepareRepay, readLoan, reconcileTransfer,
+  sendAndReconcile, transferStatusText, verifySignedFundTransaction, verifySignedTransaction,
 } from '../banking/solana'
 import type { PreparedFund, PreparedRepay } from '../banking/solana'
 import { compatibleAccounts, discoverWallets } from '../banking/wallet.ts'
@@ -106,7 +106,7 @@ function RepayPanel({ loanAddress, borrower, outstandingLamports }: {
   const [review, setReview] = useState<PreparedRepay>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
-  const [receipt, setReceipt] = useState<{ signature: string; status: string }>()
+  const [receipt, setReceipt] = useState<import('../banking/solana.ts').TransferReceipt>()
   const locked = useRef(false)
 
   useEffect(() => discoverWallets(setWallets), [])
@@ -131,7 +131,6 @@ function RepayPanel({ loanAddress, borrower, outstandingLamports }: {
     setSelected('')
     setWalletChoice(undefined)
     setReview(undefined)
-    setReceipt(undefined)
     setError('')
   }
 
@@ -161,7 +160,7 @@ function RepayPanel({ loanAddress, borrower, outstandingLamports }: {
 
   async function prepare(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!isBorrower || locked.current) return
+    if (!isBorrower || locked.current || receipt) return
     locked.current = true
     setBusy('Checking repayment…')
     setError('')
@@ -180,7 +179,7 @@ function RepayPanel({ loanAddress, borrower, outstandingLamports }: {
   }
 
   async function approve() {
-    if (!wallet || !review || !isBorrower || locked.current) return
+    if (!wallet || !review || !isBorrower || locked.current || receipt) return
     const account = accounts.find(entry => entry.address === payer)
     if (!account) {
       setError('The connected wallet account changed. Reconnect and review the repayment again.')
@@ -212,29 +211,36 @@ function RepayPanel({ loanAddress, borrower, outstandingLamports }: {
         return
       }
       const { signature, wire } = signed.success
-      setReceipt({ signature, status: 'Checking devnet for confirmation…' })
+      setReceipt({ signature, status: 'checking' })
       setReview(undefined)
       setBusy('Confirming…')
-      const broadcast = await bankingRuntime.runPromise(Effect.result(broadcastTransfer(wire)))
-      if (broadcast._tag === 'Failure') {
-        setError('Could not send the repayment. Check Solana Explorer before sending again.')
-        setReceipt({ signature, status: 'Not broadcast — the repayment was not sent.' })
-        return
-      }
-      const result = await bankingRuntime.runPromise(Effect.result(watchTransfer(signature)))
-      const status = result._tag === 'Failure' ? 'unknown' : result.success
-      setReceipt({ signature, status: {
-        confirmed: 'Confirmed on devnet',
-        failed: 'Devnet recorded the transaction as failed',
-        unknown: 'Confirmation unavailable. Check Solana Explorer before sending again.',
-      }[status] })
-      if (status === 'confirmed') {
-        const fresh = await bankingRuntime.runPromise(Effect.result(readLoan(address(loanAddress))))
-        if (fresh._tag === 'Success' && fresh.success) setRemaining(fresh.success.outstanding.toString())
-      }
+      await updateReceipt(signature, await bankingRuntime.runPromise(sendAndReconcile({ signature, wire })))
     } catch {
-      setReceipt(previous => previous && { ...previous, status: 'Confirmation unavailable. Check Solana Explorer before sending again.' })
-      setError('Could not send the repayment.')
+      setReceipt(previous => previous?.status === 'checking' ? { ...previous, status: 'unknown' } : previous)
+      setError('Could not complete the repayment flow.')
+    } finally {
+      locked.current = false
+      setBusy('')
+    }
+  }
+
+  async function updateReceipt(signature: NonNullable<typeof receipt>['signature'], status: NonNullable<typeof receipt>['status']) {
+    setReceipt({ signature, status })
+    if (status === 'confirmed') {
+      const fresh = await bankingRuntime.runPromise(Effect.result(readLoan(address(loanAddress))))
+      if (fresh._tag === 'Success' && fresh.success) setRemaining(fresh.success.outstanding.toString())
+    }
+  }
+
+  async function checkRepaymentStatus() {
+    if (receipt?.status !== 'unknown' || locked.current) return
+    locked.current = true
+    setBusy('Checking status…')
+    setError('')
+    try {
+      await updateReceipt(receipt.signature, await bankingRuntime.runPromise(reconcileTransfer(receipt.signature)))
+    } catch {
+      setError('Could not refresh the repayment details.')
     } finally {
       locked.current = false
       setBusy('')
@@ -251,7 +257,7 @@ function RepayPanel({ loanAddress, borrower, outstandingLamports }: {
       </select>
       <button className="rf-button" type="button" onClick={disconnect}>Disconnect</button>
     </div>}
-    {!wallet ? (
+    {!wallet && !receipt ? (
       <form className="rf-form" onSubmit={connect}>
         <label htmlFor="repay-wallet">Wallet</label>
         {wallets.length ? (
@@ -267,17 +273,19 @@ function RepayPanel({ loanAddress, borrower, outstandingLamports }: {
       </form>
     ) : receipt ? (
       <div>
-        <p role="status">{receipt.status}</p>
-        <p>Remaining balance: {formatSol(BigInt(remaining))} SOL</p>
+        <p role="status">{transferStatusText[receipt.status]}</p>
+        <p>Last observed balance: {formatSol(BigInt(remaining))} SOL</p>
         <a href={explorerUrl(receipt.signature)} target="_blank" rel="noreferrer">View on Solana Explorer</a>
         {error && <p role="alert">{error}</p>}
-        {remaining === '0' ? (
+        {receipt.status === 'unknown' ? (
+          <button className="rf-button rf-accent" type="button" disabled={busy !== ''} onClick={() => void checkRepaymentStatus()}>{busy || 'Check status'}</button>
+        ) : receipt.status !== 'checking' && (remaining === '0' ? (
           <p>This loan is now paid in full.</p>
         ) : (
-          <button className="rf-button rf-accent" type="button" onClick={() => { setReceipt(undefined); setAmount(''); setError('') }}>
+          <button className="rf-button rf-accent" type="button" disabled={busy !== ''} onClick={() => { setReceipt(undefined); setAmount(''); setError('') }}>
             Make another repayment
           </button>
-        )}
+        ))}
         <button className="rf-button" type="button" onClick={() => void router.invalidate()}>
           Look up the loan again
         </button>
@@ -431,11 +439,8 @@ function FundPanel() {
   const [lenderSigned, setLenderSigned] = useState<Uint8Array>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
-  const [receipt, setReceipt] = useState<{
-    signature: string
-    status: string
+  const [receipt, setReceipt] = useState<import('../banking/solana.ts').TransferReceipt & {
     loan: string
-    broadcast: boolean
     principal: string
     totalDue: string
   }>()
@@ -459,9 +464,10 @@ function FundPanel() {
   useEffect(() => {
     if (review) reviewRef.current?.focus()
   }, [review])
+  const receiptSignature = receipt?.signature
   useEffect(() => {
-    if (receipt) receiptRef.current?.focus()
-  }, [receipt])
+    if (receiptSignature) receiptRef.current?.focus()
+  }, [receiptSignature])
 
   const principalLamports = parseSolAmount(principal)
   const totalDueLamports = parseSolAmount(totalDue)
@@ -481,7 +487,7 @@ function FundPanel() {
 
   async function prepare(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!lender || !borrower || sameWallet || locked.current) return
+    if (!lender || !borrower || sameWallet || locked.current || receipt) return
     locked.current = true
     setBusy('Checking funding…')
     setError('')
@@ -528,7 +534,7 @@ function FundPanel() {
   }
 
   async function signBorrowerAndSend() {
-    if (!borrower || !lender || !review || !lenderSigned || locked.current) return
+    if (!borrower || !lender || !review || !lenderSigned || locked.current || receipt) return
     locked.current = true
     setBusy('Waiting for the borrower wallet…')
     setError('')
@@ -560,38 +566,35 @@ function FundPanel() {
       const { signature, wire } = signed.success
       setReceipt({
         signature,
-        status: 'Checking devnet for confirmation…',
+        status: 'checking',
         loan: review.loan,
-        broadcast: false,
         principal: formatSol(review.principal),
         totalDue: formatSol(review.totalDue),
       })
       setReview(undefined)
       setLenderSigned(undefined)
       setBusy('Confirming…')
-      const broadcast = await bankingRuntime.runPromise(Effect.result(broadcastTransfer(wire)))
-      if (broadcast._tag === 'Failure') {
-        setError('Could not send the funding. Check Solana Explorer before sending again.')
-        setReceipt(previous => previous && {
-          ...previous,
-          status: 'Not broadcast — the funding was not sent.',
-        })
-        return
-      }
-      const result = await bankingRuntime.runPromise(Effect.result(watchTransfer(signature)))
-      const status = result._tag === 'Failure' ? 'unknown' : result.success
-      setReceipt(previous => previous && {
-        ...previous,
-        broadcast: true,
-        status: {
-          confirmed: 'Confirmed on devnet',
-          failed: 'Devnet recorded the transaction as failed',
-          unknown: 'Confirmation unavailable. Check Solana Explorer before sending again.',
-        }[status],
-      })
+      const status = await bankingRuntime.runPromise(sendAndReconcile({ signature, wire }))
+      setReceipt(previous => previous && { ...previous, status })
     } catch {
-      setReceipt(previous => previous && { ...previous, status: 'Confirmation unavailable. Check Solana Explorer before sending again.' })
-      setError('Could not send the funding.')
+      setReceipt(previous => previous?.status === 'checking' ? { ...previous, status: 'unknown' } : previous)
+      setError('Could not complete the funding flow.')
+    } finally {
+      locked.current = false
+      setBusy('')
+    }
+  }
+
+  async function checkFundingStatus() {
+    if (receipt?.status !== 'unknown' || locked.current) return
+    locked.current = true
+    setBusy('Checking status…')
+    setError('')
+    try {
+      const status = await bankingRuntime.runPromise(reconcileTransfer(receipt.signature))
+      setReceipt(previous => previous && { ...previous, status })
+    } catch {
+      setError('Could not check the funding status.')
     } finally {
       locked.current = false
       setBusy('')
@@ -605,16 +608,20 @@ function FundPanel() {
     {sameWallet && <p role="alert">The borrower must be a different wallet account from the lender.</p>}
     {receipt ? (
       <div ref={receiptRef} tabIndex={-1}>
-        <p role="status">{receipt.status}</p>
+        <p role="status">{transferStatusText[receipt.status]}</p>
         <dl className="rf-record">
-          <div><dt>Principal funded</dt><dd>{receipt.principal} SOL</dd></div>
-          <div><dt>Total to repay</dt><dd>{receipt.totalDue} SOL</dd></div>
+          <div><dt>{receipt.status === 'confirmed' ? 'Principal funded' : 'Requested principal'}</dt><dd>{receipt.principal} SOL</dd></div>
+          <div><dt>{receipt.status === 'confirmed' ? 'Total to repay' : 'Requested total'}</dt><dd>{receipt.totalDue} SOL</dd></div>
           <div><dt>Loan</dt><dd>{receipt.loan}</dd></div>
         </dl>
-        {receipt.broadcast && <a href={explorerUrl(receipt.signature)} target="_blank" rel="noreferrer">View on Solana Explorer</a>}
+        <a href={explorerUrl(receipt.signature)} target="_blank" rel="noreferrer">View on Solana Explorer</a>
         {error && <p role="alert">{error}</p>}
         <div className="rf-actions">
-          <button className="rf-button rf-accent" type="button" onClick={reset} disabled={busy !== ''}>Fund another loan</button>
+          {receipt.status === 'unknown' ? (
+            <button className="rf-button rf-accent" type="button" disabled={busy !== ''} onClick={() => void checkFundingStatus()}>{busy || 'Check status'}</button>
+          ) : receipt.status !== 'checking' && (
+            <button className="rf-button rf-accent" type="button" onClick={reset} disabled={busy !== ''}>Fund another loan</button>
+          )}
         </div>
       </div>
     ) : review ? (
