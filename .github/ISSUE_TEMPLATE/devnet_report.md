@@ -3,7 +3,7 @@ name: Devnet report
 about: Report a devnet test, pilot run, or deploy check result
 ---
 
-Remove private keys, credentials, and personal details from anything you share here.
+This tracker is public. Do not post private keys, credentials, personal details, or financial documents.
 
 ## What did you run?
 

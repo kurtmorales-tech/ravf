@@ -3,7 +3,7 @@ name: Bug report
 about: Report unexpected behavior in the lending program, banking app, or tooling
 ---
 
-Use the [private security reporting form](https://github.com/kurtmorales-tech/ravf/security/advisories/new) for vulnerabilities. Remove private keys, credentials, and personal details from anything you share here.
+Use the [private security reporting form](https://github.com/kurtmorales-tech/ravf/security/advisories/new) for vulnerabilities. This tracker is public. Do not post private keys, credentials, personal details, or financial documents.
 
 ## What happened?
 
