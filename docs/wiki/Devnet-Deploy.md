@@ -4,15 +4,8 @@ Devnet only. Never mainnet, never real funds.
 
 ## Frontend
 
-- [RavF devnet](https://github.com/kurtmorales-tech/ravf/blob/main/.github/workflows/devnet.yml) builds and dry-runs the
-  banking app on GitHub-hosted runners for pull requests. On `main` it deploys
-  that prebuilt output to the [devnet Worker](https://ravf-devnet.anthonycabalo2.workers.dev)
-  and checks the hosted routes. Re-run the workflow on `main` to retry a deploy.
-- Set the account-scoped Workers API token as `CLOUDFLARE_API_TOKEN` and the
-  account ID as `CLOUDFLARE_ACCOUNT_ID` in the main-only `ravf-devnet-web`
-  Actions environment. Pull requests do not use these credentials.
-- Record the previous Worker version so it can be restored if the new
-  deployment fails its smoke checks.
+- [RavF devnet](https://github.com/kurtmorales-tech/ravf/blob/main/.github/workflows/devnet.yml) builds and dry-runs the legacy banking app. The `ravf-devnet` Worker is retained but its public and preview routes are disabled. Do not rerun an older workflow to publish it.
+- Release-specific credentials and hosted checks belong to the replacement pipeline. The previous `ravf-devnet-web` environment used `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; the legacy build-only job does not consume either.
 
 ## Program
 
@@ -28,6 +21,4 @@ Devnet only. Never mainnet, never real funds.
 
 - Pilot test wallets are funded by Kurt's airdrop. Public devnet faucets
   are closed; do not retry them.
-- Verify on live devnet after every deploy: open the hosted app, check the
-  lending page, and confirm the program ID matches
-  `Etg6wfcQjXqKaKARiWQwbNfx3DjZBPcrbyrSmwnfJ3wD`.
+- Verify the devnet program ID against `Etg6wfcQjXqKaKARiWQwbNfx3DjZBPcrbyrSmwnfJ3wD`. Run hosted app checks only against an authorized replacement candidate.
