@@ -23,7 +23,7 @@ use std::str::FromStr;
 
 const PROGRAM_ID_STR: &str = "Etg6wfcQjXqKaKARiWQwbNfx3DjZBPcrbyrSmwnfJ3wD";
 const LAMPORT: u64 = 1_000_000_000;
-const SO_PATH: &str = "../../target/sbpf-solana-solana/release/ravf_lending.so";
+const SO_PATH: &str = "../../target/deploy/ravf_lending.so";
 const DUE_AT: i64 = 2_000_000_000;
 
 fn program_id() -> Pubkey {
