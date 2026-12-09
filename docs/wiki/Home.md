@@ -3,17 +3,16 @@
   <h1>Ravfina documentation</h1>
   <p>Pre-launch · programmable lending on Solana</p>
   <a href="../../Cargo.toml"><img alt="Stack: Rust and Anchor" src="https://img.shields.io/badge/stack-Rust%20%2B%20Anchor-blue"></a>
-  <a href="https://ravf-devnet.anthonycabalo2.workers.dev/"><img alt="Status: pre-launch" src="https://img.shields.io/badge/status-pre--launch-lightgrey"></a>
+  <a href="Roadmap.md"><img alt="Status: pre-launch" src="https://img.shields.io/badge/status-pre--launch-lightgrey"></a>
   <a href="../../LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </div>
 
 Ravfina is building a shared loan record for businesses and their existing lenders. **Public lending is not open.** Ravfina is not accepting public loan applications or funding. Do not send money or financial documents.
 
-## Available today
+## Current status
 
-- The [public homepage](https://ravf-devnet.anthonycabalo2.workers.dev/) explains the project and its launch status.
-- The separate [devnet workspace](https://ravf-devnet.anthonycabalo2.workers.dev/app) lets you look up an existing loan without a wallet. It also exposes development flows for funding, repayment, wallet activity, and Earn. The devnet workspace is for development and does not handle real funds. Use test assets only.
-- The [lending program](Lending-Program.md) records unsecured, fixed-term native SOL loans. Its devnet program ID is `Etg6wfcQjXqKaKARiWQwbNfx3DjZBPcrbyrSmwnfJ3wD`.
+- The previous hosted homepage and devnet workspace are unpublished. No replacement public app has been verified. The repository docs and project reporting channels are still available.
+- The [lending program](Lending-Program.md) records unsecured, fixed-term native SOL loans on devnet using test assets only. Its devnet program ID is `Etg6wfcQjXqKaKARiWQwbNfx3DjZBPcrbyrSmwnfJ3wD`.
 
 ## Not available
 

@@ -4,11 +4,11 @@
   <p>Fixed-term SOL loans on Solana devnet. Watch the balance hit zero. 🎯</p>
   <a href="Cargo.toml"><img alt="Stack: Rust and Anchor" src="https://img.shields.io/badge/stack-Rust%20%2B%20Anchor-blue"></a>
   <a href="Anchor.toml"><img alt="Anchor 1.2.2" src="https://img.shields.io/badge/Anchor-1.2.2-blue"></a>
-  <a href="https://ravf-devnet.anthonycabalo2.workers.dev"><img alt="Network: Solana devnet" src="https://img.shields.io/badge/network-Solana%20devnet-green"></a>
+  <a href="docs/wiki/Home.md"><img alt="Status: pre-launch" src="https://img.shields.io/badge/status-pre--launch-lightgrey"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/kurtmorales-tech/ravf"></a>
 </div>
 
-**[Ravfina is pre-launch](https://ravf-devnet.anthonycabalo2.workers.dev)**. Public lending is not open. Use the separate **[devnet workspace](https://ravf-devnet.anthonycabalo2.workers.dev/app)** to look up loans, connect a wallet, or browse the developer guide. Use test SOL only in the workspace.
+**Ravfina is pre-launch.** The previous hosted workspace is unpublished and public lending is not open. See [project documentation](docs/wiki/Home.md) for availability and help.
 
 <details>
 <summary>💸 How loans work</summary>
@@ -51,7 +51,7 @@ The wallet can page through Devnet transactions, including associated token acco
 
 - Inject the funded devnet wallet’s JSON as `SOLANA_DEVNET_KEYPAIR`. The local wallet file lives in the Git-ignored `.secrets/` directory.
 - On first deploy, set `SOLANA_DEVNET_PROGRAM_KEYPAIR` to the program signer’s file path. Its address must match `declare_id!` and `Anchor.toml`. For upgrades, use the existing upgrade authority.
-- [GitHub Actions](.github/workflows/devnet.yml) builds the locked SBF artifact and Cloudflare Worker on PRs. On `main` it checks the live program, deploys the Worker, and checks the hosted routes. In the `ravf-devnet-web` Actions environment, set `CLOUDFLARE_API_TOKEN` to an Individual Workers Editor token scoped to `ravf-devnet` and set `CLOUDFLARE_ACCOUNT_ID` as an environment variable.
+- [GitHub Actions](.github/workflows/devnet.yml) builds the locked SBF artifact and checks the legacy Worker bundle without deploying it. Do not rerun an older workflow to publish the retired Worker. See the [developer handoff](DEV_HANDOFF.md) for the replacement release.
 - To upgrade changed SBF bytecode through Actions, run **RavF devnet** on `main` with **upgrade_program** enabled and configure `SOLANA_DEVNET_KEYPAIR` as an Actions secret. The wallet is never passed to Cloudflare. The job skips upgrades when the deployed bytecode already matches.
 
 ```sh

@@ -3,7 +3,7 @@
   <h1>Ravfina documentation</h1>
   <p>Pre-launch · programmable lending on Solana</p>
   <a href="../../Cargo.toml"><img alt="Stack: Rust and Anchor" src="https://img.shields.io/badge/stack-Rust%20%2B%20Anchor-blue"></a>
-  <a href="https://ravf-devnet.anthonycabalo2.workers.dev/"><img alt="Status: pre-launch" src="https://img.shields.io/badge/status-pre--launch-lightgrey"></a>
+  <a href="Home.md"><img alt="Status: pre-launch" src="https://img.shields.io/badge/status-pre--launch-lightgrey"></a>
   <a href="../../LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </div>
 
@@ -17,6 +17,6 @@
 <details>
 <summary><b>Maintainer notes</b></summary>
 
-The public site links to these repository documents. Update them here first. If publishing to the separate GitHub wiki, rewrite links to repository files as absolute GitHub URLs, adapt wiki page links, and verify each link and image in the wiki before publishing.
+These repository documents are the canonical public reference. Update them here first. If publishing to the separate GitHub wiki, rewrite links to repository files as absolute GitHub URLs, adapt wiki page links, and verify each link and image in the wiki before publishing.
 
 </details>
