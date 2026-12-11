@@ -22,5 +22,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Run screenshot policy unit tests
+        run: python3 scripts/test-frontend-evidence.py
       - name: Verify committed before and after screenshots
         run: python3 scripts/check-frontend-evidence.py
