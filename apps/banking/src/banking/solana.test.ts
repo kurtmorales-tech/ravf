@@ -186,6 +186,42 @@ test('loan lookup reads only RavF loan accounts and preserves exact lamports', a
   assert.equal(await lookup(), null)
 })
 
+test('loan lookup distinguishes a paid-off loan from a missing record or RPC error', async (context) => {
+  const { bankingRuntime, programAddress, readLoan } = await import('./solana.ts')
+  const bytes = Buffer.alloc(153)
+  bytes.set([20, 195, 70, 117, 165, 227, 182, 1])
+  bytes.set(getAddressEncoder().encode(recipient), 40)
+  bytes.set(getAddressEncoder().encode(payer), 72)
+  bytes.writeBigUInt64LE(100_000_000n, 112)
+  bytes.writeBigUInt64LE(110_000_000n, 120)
+  bytes.writeBigUInt64LE(0n, 136)
+  let result: 'paid' | 'missing' | 'unavailable' = 'paid'
+  const fetchMock = context.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    assert.equal(String(input), 'https://api.devnet.solana.com')
+    assert.equal(init?.method, 'POST')
+    const request = JSON.parse(String(init?.body))
+    assert.equal(request.method, 'getAccountInfo')
+    assert.deepEqual(request.params, [recipient, { encoding: 'base64', commitment: 'confirmed' }])
+    if (result === 'unavailable') return new Response(null, { status: 503 })
+    const value = result === 'missing'
+      ? null
+      : { owner: programAddress, executable: false, data: [bytes.toString('base64'), 'base64'] }
+    return Response.json({ jsonrpc: '2.0', id: request.id, result: { context: { slot: 1 }, value } })
+  })
+
+  const lookup = () => bankingRuntime.runPromise(readLoan(recipient))
+  const paid = await lookup()
+  assert.equal(paid?.outstanding, 0n)
+  assert.equal(paid?.totalDue, 110_000_000n)
+
+  result = 'missing'
+  assert.equal(await lookup(), null)
+
+  result = 'unavailable'
+  await assert.rejects(lookup(), /Could not read the account from Devnet/)
+  assert.equal(fetchMock.mock.callCount(), 3)
+})
+
 test('wallet balance remains available when recent activity fails', async (context) => {
   context.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
     const { id, method } = JSON.parse(String(init?.body))
