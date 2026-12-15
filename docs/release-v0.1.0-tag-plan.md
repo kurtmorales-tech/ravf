@@ -1,44 +1,35 @@
-# v0.1.0 release tag plan
+# v0.1.0 Devnet release tag plan
 
-Scope: first tagged devnet release of Ravfina. Devnet only, no mainnet,
-no real funds.
+**Status: not ready to tag.** This plan covers a Devnet release only. A Git tag
+identifies a source revision; it does not deploy the program or open a public
+site. Mainnet and real funds are out of scope.
 
-## What goes in v0.1.0
+## Before proposing a tag
 
-- Lending program `fund_loan` / `repay_loan` on devnet.
-- Wallet and lending site, including the fund and repay panels once merged.
-- Repo standards from this branch: labels, issue templates, wiki pages.
-- Brand/ravfina redesign merged to `main`.
+1. Record the reviewed commit, pinned SBF build hash and Devnet program ID.
+   Run the locked Rust checks and the legacy web build checks described in
+   [Testing](wiki/Testing.md) and the [Devnet workflow](../.github/workflows/devnet.yml).
+   A green workflow is not evidence that the local and deployed bytes match:
+   inspect the finalized Devnet comparison result and record any mismatch.
+2. Record Devnet funding, partial repayment and final repayment evidence
+   for the same loan account. Use the loan PDA and its finalized outstanding
+   balance, not the borrower wallet balance. Existing evidence may be reused
+   if its revision and scope are clear; do not sign or move funds for this checklist.
+3. If the release is to include a web experience, require an authorized
+   replacement host and browser evidence on that exact revision before
+   claiming it is available. The retired `ravf-devnet` Worker must stay unpublished.
+   A build-only run or local preview does not satisfy this gate.
+4. Prepare release notes with the exact commit, verified program and web
+   scope, evidence links, and remaining limitations. No live lending,
+   deposit, or Mainnet claims. See the [developer handoff](../DEV_HANDOFF.md)
+   for the replacement hosting and production release gates.
 
-## Preconditions (all must be true)
+## Tag and rollback decisions
 
-1. Site fund and repay panels merged to `main`.
-2. Brand/ravfina merged to `main`, Worker build workflow retained.
-3. Devnet pilot passed: fund + repay exercised end to end on live devnet.
-4. No open `blocked` or `needs-decision` item in the v0.1.0 scope.
-5. `CHANGELOG.md` has a `v0.1.0` section (Unreleased entries moved under it).
-
-## Tag and release steps
-
-1. Freeze `main`. No merges until the tag is cut.
-2. Update `CHANGELOG.md`, commit on `main`.
-3. Cut an annotated tag: `git tag -a v0.1.0 -m "Ravfina v0.1.0 (devnet)"`,
-   then `git push origin v0.1.0`.
-4. Create the GitHub release from the tag. Notes: what shipped, program ID,
-   devnet Worker URL, known limits (unsecured loans, insurance pool not
-   built yet), rollback note.
-5. Verify the tagged commit deployed: open the hosted devnet app and check
-   the lending page and program ID.
-6. Announce in the release notes that this is devnet only.
-
-## Rollback
-
-- Frontend: redeploy the previous Worker version.
-- Program: do not roll back by redeploying old bytecode unless Kurt
-  approves it. The tagged program stays until a fix ships.
-
-## Versioning after v0.1.0
-
-Semver. Patch for fixes, minor for new features (insurance pool,
-investor pool, Corporate Cards each get a minor bump when they land on
-devnet). No v1.0.0 until mainnet is in scope, which it is not.
+- Ask the owner to approve the exact revision and scope before creating
+  a tag or GitHub release. Do not tag if a required check is unverified.
+- A program-only release must be explicitly scoped as such and must not
+  list a hosted app. Do not reopen the old Worker to satisfy the web gate.
+- Do not invoke a signed upgrade or revert a deployed program as part of
+  tagging. Those are separate decisions. For an authorized replacement site,
+  use only that host's approved rollback path.
