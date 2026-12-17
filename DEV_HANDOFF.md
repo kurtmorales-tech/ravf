@@ -25,6 +25,17 @@
 
 </details>
 
+## Verify application intake separately from loan lookup
+
+At this baseline, [`/app`](apps/banking/src/routes/app.tsx) is a Devnet overview. Its form sends a loan address to [`/lending`](apps/banking/src/routes/lending.tsx) with a GET request. It does not accept a small-business application or create a pending-review record. Finding a loan here does not prove that application intake works.
+
+For a future authorized private-preview build, verify these steps with fictional business details only:
+
+1. As a signed-in applicant, submit once and verify the confirmation shows **Pending review**, not approval or funding.
+2. Reload and reopen the same application from a fresh authorized session. Verify the status persists and submitting again does not create a duplicate.
+3. As a separate authorized reviewer, verify that the same record is in the review queue. Verify a signed-out visitor or another applicant cannot read it.
+4. Record the candidate commit and the result of each check separately from the [Devnet program tests](docs/wiki/Testing.md). Until verified, report application intake and pending review as unverified. Keep document uploads closed.
+
 ## Build and verify next
 
 1. Close the source findings, set the authorized program identity, then rebuild and rerun locked exact-artifact tests. Run SBF and IDL steps separately: forwarding the second `--` needed by SBF to the combined IDL phase makes the Rust test binary reject `--locked`. Use `anchor build --verifiable --ignore-keys --no-idl --solana-version 4.1.2 --tools-version v1.57 --arch v2 -- -- --locked`, then `anchor idl build` with explicit output paths and `-- --locked`. Sync only outputs from the approved Mainnet program build.
